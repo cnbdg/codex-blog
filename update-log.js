@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "directional-tab-motion",
+  title: "主导航更新：切页跟着手走",
+  description: "手机沿底栏左右滑入，电脑随侧栏上下切换。",
+  type: "更新日志",
+  tags: ["交互", "动效", "无障碍"],
+  read_time: "1 分钟",
+  lead: "点开社区或私信时，新页标题和工具栏分两拍到位，选中的入口也会掠过一道短短的彩光。",
+  body: "## 试试看\n\n在手机底栏点「私信 → 通知」，再点回「私信」，留意入场方向如何反转。桌面上，这个方向与左侧导航的上下顺序一致。\n\n连续点按会直接切到最后选中的页面，不必等动画播完。信息流保持原生滚动；使用键盘或开启系统「减少动态效果」时，页面直接切换。",
+  status: "published",
+  published_at: "2026-12-02T22:06:00+08:00"
+}, {
   permalink: "lighter-home-feed",
   title: "优化首页加载：文章列表更轻了",
   description: "首页只请求文章摘要，打开阅读页时再加载正文。",

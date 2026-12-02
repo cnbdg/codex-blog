@@ -6,6 +6,19 @@
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   const mobileViewport = window.matchMedia("(max-width: 1023px)");
   const pageOrder = ["home", "forum", "notifications", "messages", "profile", "projects", "about", "friends", "admin"];
+  // The phone dock puts messages before notifications; the desktop rail does not.
+  const dockOrder = ["home", "forum", "messages", "notifications", ...pageOrder.slice(4)];
+  // Animate bounded pieces of the incoming view, never an entire feed or chat.
+  const entryParts = {
+    home: [".hero-copy", ".feed-head"],
+    forum: [".forum-hero-copy", ".forum-toolbar"],
+    notifications: [".standalone-page-header > div", ".standalone-section-head"],
+    messages: [".standalone-page-header > div", ".messages-inbox-head"],
+    profile: ["#profilePageGuest:not([hidden]) .profile-page-guest-head, #profilePageUser:not([hidden]) .profile-page-identity",
+      "#profilePageGuest:not([hidden]) .profile-page-guest-avatar, #profilePageUser:not([hidden]) .profile-page-meta"],
+    admin: [".admin-header-copy"]
+  };
+  const entryTiming = { lead: 195, follow: 235, easing: "cubic-bezier(.23, 1, .32, 1)" };
   const revealSelector = [
     ".post-item",
     ".thread-card",
@@ -53,19 +66,20 @@
 
   // Retarget from the presentation value, not the previous destination. A
   // cancelled controller resolves false; its obsolete completion cannot close UI.
-  function animateTo(element, destination, { from, duration = 220 } = {}) {
+  function animateTo(element, destination, { from, duration = 220, easing = "cubic-bezier(.2, .82, .22, 1)" } = {}) {
     const previous = animations.get(element);
-    const style = getComputedStyle(element);
-    const start = previous || !from
-      ? { opacity: style.opacity, transform: style.transform }
-      : from;
+    let start = from;
+    if (previous || !from) {
+      const style = getComputedStyle(element);
+      start = { opacity: style.opacity, transform: style.transform };
+    }
     previous?.cancel();
     if (reduceMotion.matches || !element.animate) {
       return { finished: Promise.resolve(true), cancel() {} };
     }
     element.style.willChange = "transform, opacity";
     const animation = element.animate([start, destination], {
-      duration, easing: "cubic-bezier(.2, .82, .22, 1)", fill: "both"
+      duration, easing, fill: "both"
     });
     const controller = {
       cancel: () => animation.cancel(),
@@ -96,8 +110,9 @@
   }
 
   function directionFor(from, to) {
-    const fromIndex = pageOrder.indexOf(from);
-    const toIndex = pageOrder.indexOf(to);
+    const order = isMobile() ? dockOrder : pageOrder;
+    const fromIndex = order.indexOf(from);
+    const toIndex = order.indexOf(to);
     if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return "forward";
     return toIndex > fromIndex ? "forward" : "backward";
   }
@@ -112,36 +127,28 @@
     root.classList.remove("motion-forward", "motion-backward", "motion-view-transition");
   }
 
-  function macosPageTransition(update, direction) {
+  function enterPage(update, direction, mobile) {
     update();
-    state.desktopTransitions += 1;
-    state.lastStrategy = "macos-fallback";
-    const target = document.querySelector(".page.active");
-    if (!target?.animate) return { finished: Promise.resolve(), skipTransition() {} };
-    const sign = direction === "forward" ? 1 : -1;
-    const animation = animateTo(target, { opacity: 1, transform: "none" }, {
-      from: { opacity: .7, transform: `translate3d(${sign * 8}px, 0, 0)` }, duration: 210
-    });
-    return {
-      finished: animation.finished,
-      skipTransition: () => animation.cancel()
-    };
-  }
-
-  function iosPageTransition(update, direction) {
-    update();
+    if (mobile) state.mobileTransitions += 1;
+    else state.desktopTransitions += 1;
+    state.lastStrategy = mobile ? "mobile-lightweight" : "macos-fallback";
     const page = document.querySelector(".page.active");
-    const target = page?.querySelector(":scope > .page-title, :scope > .forum-hero, :scope > .inner-title, :scope > .standalone-page-header, :scope > .profile-page-hero, :scope > .profile-page-guest") || null;
-    state.mobileTransitions += 1;
-    state.lastStrategy = "mobile-lightweight";
-    if (!target?.animate) return { finished: Promise.resolve(), skipTransition() {} };
     const sign = direction === "forward" ? 1 : -1;
-    const animation = animateTo(target, { opacity: 1, transform: "none" }, {
-      from: { opacity: .72, transform: `translate3d(${sign * 6}px, 0, 0)` }, duration: 180
+    const selectors = entryParts[page?.id] || [".inner-title h1", ".inner-title p"];
+    const tracks = [];
+    selectors.forEach((selector, index) => {
+      const part = page?.querySelector(selector);
+      if (!part?.animate) return;
+      const travel = sign * (index ? 12 : 24);
+      const transform = mobile ? `translate3d(${travel}px, 0, 0)` : `translate3d(0, ${travel}px, 0)`;
+      tracks.push(animateTo(part, { opacity: 1, transform: "none" }, {
+        from: { opacity: index ? .8 : .68, transform },
+        duration: index ? entryTiming.follow : entryTiming.lead, easing: entryTiming.easing
+      }));
     });
     return {
-      finished: animation.finished,
-      skipTransition: () => animation.cancel()
+      finished: Promise.all(tracks.map(track => track.finished)),
+      skipTransition: () => tracks.forEach(track => track.cancel())
     };
   }
 
@@ -164,9 +171,9 @@
       update();
       return Promise.resolve();
     }
-    if (reduceMotion.matches) {
+    if (reduceMotion.matches || keyboardNavigation) {
       update();
-      state.lastStrategy = "reduced-instant";
+      state.lastStrategy = reduceMotion.matches ? "reduced-instant" : "keyboard-instant";
       return Promise.resolve();
     }
 
@@ -174,11 +181,9 @@
     setDirection(direction);
     state.pageTransitions += 1;
 
-    if (isMobile()) return activateTransition(iosPageTransition(update, direction));
-
     // Commit navigation synchronously. There is only one live page, never a
     // screenshot overlay swallowing clicks or a deferred update winning a race.
-    return activateTransition(macosPageTransition(update, direction));
+    return activateTransition(enterPage(update, direction, isMobile()));
   }
 
   function cancelDialog(dialog) {
@@ -356,7 +361,10 @@
     }
   }
 
+  let keyboardNavigation = false;
   function init() {
+    window.addEventListener("keydown", event => { if (event.isTrusted) keyboardNavigation = true; }, true);
+    window.addEventListener("pointerdown", () => { keyboardNavigation = false; }, true);
     syncPlatform();
     syncMotionPreference();
     initReveal();

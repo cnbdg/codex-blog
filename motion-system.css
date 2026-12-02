@@ -44,6 +44,33 @@ html.motion-enabled .page.active {
   will-change: auto;
 }
 
+/* A brief colored edge follows the new selection, without touching the button's
+   unread badge, focus outline or hit area. The glass itself stays stationary. */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion-enabled:is(.motion-forward, .motion-backward) :is(#mobileDock button.active, #mainNav a.active) > span {
+    position: relative;
+  }
+  html.motion-enabled:is(.motion-forward, .motion-backward) :is(#mobileDock button.active, #mainNav a.active) > span::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: auto 12% -2px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #18cbd4, #507bf4 58%, #b871eb);
+    transform-origin: left center;
+    animation: nav-edge-pass 190ms ease-out both;
+  }
+  html.motion-enabled.motion-backward :is(#mobileDock button.active, #mainNav a.active) > span::after {
+    transform-origin: right center;
+  }
+}
+@keyframes nav-edge-pass {
+  0% { opacity: 0; transform: scaleX(.24); }
+  35% { opacity: .9; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
 html.motion-view-transition,
 html.motion-view-transition body {
   overflow-x: clip !important;
