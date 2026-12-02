@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "lighter-home-feed",
+  title: "优化首页加载：文章列表更轻了",
+  description: "首页只请求文章摘要，打开阅读页时再加载正文。",
+  type: "更新日志",
+  tags: ["性能", "首页"],
+  read_time: "1 分钟",
+  lead: "首页浏览只需要标题和摘要，完整正文会在打开文章时加载。",
+  body: "## 减少首页数据量\n\n文章列表只下载卡片所需的字段。以当前 29 篇云端文章测算，列表接口的未压缩响应从约 135 KB 降至 14 KB。独立阅读页仍按文章编号加载完整正文。",
+  status: "published",
+  published_at: "2026-12-02T21:19:46+08:00"
+}, {
   permalink: "markdown-math-fix",
   title: "修复更新：文章数学公式正常显示",
   description: "同步数学公式渲染修复，支持行内与独立公式，并将相关依赖随网站一起构建。",

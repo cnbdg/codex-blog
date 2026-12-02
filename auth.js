@@ -1078,8 +1078,9 @@
     let timer;
     try {
       const url = new URL("/rest/v1/posts", config.supabaseUrl);
+      const feedFields = "id,title,description,type,tags,read_time,published_at";
       url.search = new URLSearchParams({
-        select: "id,title,description,type,tags,read_time,lead,body,published_at",
+        select: id === null ? feedFields : `${feedFields},lead,body`,
         status: "eq.published",
         ...(id === null ? { order: "published_at.desc" } : { id: `eq.${Number(id)}`, limit: "1" })
       });

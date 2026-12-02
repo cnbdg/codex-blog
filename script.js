@@ -148,7 +148,7 @@ async function refreshRemotePosts({revealId=null}={}){
  showPostFeedError(!Array.isArray(rows));
  if(!Array.isArray(rows))return;
  lastPostRefresh=Date.now();
- const remote=rows.map(p=>({id:1000000+Number(p.id),dbId:p.id,title:p.title,desc:p.description,date:p.published_at,type:p.type,tags:p.tags||[],read:p.read_time||"5 分钟",lead:p.lead,body:p.body}));
+ const remote=rows.map(p=>({id:1000000+Number(p.id),dbId:p.id,title:p.title,desc:p.description,date:p.published_at,type:p.type,tags:p.tags||[],read:p.read_time||"5 分钟"}));
  // Bundled logs and database articles share one chronological feed.
  applyPostRefresh(sortFeedPosts([...localLogs,...remote]),revealId);
 }

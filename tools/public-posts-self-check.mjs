@@ -38,6 +38,9 @@ const noSdk = device({ sdk: false });
 assert.equal((await promptly(noSdk.api.getPublishedPost(19))).row?.id, 19, 'public reading must not require the login SDK');
 const list = await promptly(fresh.api.listPublishedPosts());
 assert.equal(list?.[0]?.id, 19, 'feed must also read without waiting for auth');
+const selectedFields = request => new URL(request.url).searchParams.get('select').split(',');
+assert(selectedFields(fresh.requests[0]).includes('body'), 'the independent reader requests the article body');
+assert(!selectedFields(fresh.requests[1]).some(field => field === 'body' || field === 'lead'), 'the home feed only requests summary fields');
 for (const request of [...fresh.requests, ...noSdk.requests]) {
   const url = new URL(request.url);
   assert.equal(url.searchParams.get('status'), 'eq.published', 'never request drafts through the public reader');
