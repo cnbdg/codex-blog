@@ -361,12 +361,45 @@
     }
   }
 
+  function initAuroraFeedback() {
+    let scrollFrame = 0;
+    const updateBar = () => {
+      scrollFrame = 0;
+      // Hysteresis prevents tiny scroll reversals from toggling the pill.
+      const threshold = root.hasAttribute("data-aurora-scrolled") ? 24 : 56;
+      root.toggleAttribute("data-aurora-scrolled", isMobile() && window.scrollY >= threshold);
+    };
+    window.addEventListener("scroll", () => {
+      if (isMobile() && !scrollFrame) scrollFrame = requestAnimationFrame(updateBar);
+    }, { passive: true });
+    mobileViewport.addEventListener?.("change", updateBar);
+    updateBar();
+
+    let glowFrame = 0;
+    let point = null;
+    document.addEventListener("pointermove", event => {
+      if (event.pointerType !== "mouse" || !finePointer.matches || reduceMotion.matches) return;
+      const button = event.target.closest?.(".primary-btn:not(:disabled)");
+      if (!button) return;
+      point = { button, x: event.clientX, y: event.clientY };
+      if (glowFrame) return;
+      glowFrame = requestAnimationFrame(() => {
+        glowFrame = 0;
+        if (!point.button.isConnected || !point.button.matches(":hover")) return;
+        const bounds = point.button.getBoundingClientRect();
+        point.button.style.setProperty("--mx", `${point.x - bounds.left}px`);
+        point.button.style.setProperty("--my", `${point.y - bounds.top}px`);
+      });
+    }, { passive: true });
+  }
+
   let keyboardNavigation = false;
   function init() {
     window.addEventListener("keydown", event => { if (event.isTrusted) keyboardNavigation = true; }, true);
     window.addEventListener("pointerdown", () => { keyboardNavigation = false; }, true);
     syncPlatform();
     syncMotionPreference();
+    initAuroraFeedback();
     initReveal();
     initMacPointer();
     initHeroDepth();

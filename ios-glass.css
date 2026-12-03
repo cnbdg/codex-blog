@@ -351,3 +351,139 @@ kbd,
     transform: none;
   }
 }
+
+/* One glass layer per reading group. Wallpaper remains user-controlled,
+   with a lower bound to keep text readable against arbitrary photos. */
+body {
+  --aurora-reading: var(--aurora-panel);
+  --aurora-blur: blur(20px) saturate(160%);
+}
+body.has-wallpaper {
+  --aurora-reading: color-mix(in srgb, var(--aurora-solid) max(84%, var(--panel-opacity)), transparent);
+}
+body :is(#home .post-list, #forum .thread-list, .side-card, .friendship-card, .standalone-page-header,
+  .standalone-list, .messages-shell, .profile-page-guest, .profile-page-user, .desktop-context-card,
+  .project-grid article, .friend-grid > a, .about-box, .apply-card, .forum-feed-controls, .forum-toolbar,
+  .feed-head, .inner-title, .blog-pagination, .admin-page .admin-panel, .reader-document, footer),
+body.has-wallpaper :is(#home .post-list, #forum .thread-list, .side-card, .friendship-card, .standalone-page-header,
+  .standalone-list, .messages-shell, .profile-page-guest, .profile-page-user, .desktop-context-card,
+  .project-grid article, .friend-grid > a, .about-box, .apply-card, .forum-feed-controls, .forum-toolbar,
+  .feed-head, .inner-title, .blog-pagination, .admin-page .admin-panel, .reader-document, footer) {
+  background: var(--aurora-reading) !important;
+  border-color: var(--aurora-edge) !important;
+  box-shadow: var(--aurora-shadow);
+  -webkit-backdrop-filter: var(--aurora-blur);
+  backdrop-filter: var(--aurora-blur);
+}
+body.has-wallpaper :is(#home .post-item, #forum .thread-card),
+body :is(#home .post-item, #forum .thread-card) {
+  background: transparent !important;
+  border-color: var(--aurora-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body :is(#home .social-hero, #forum .forum-hero),
+body.has-wallpaper :is(#home .social-hero, #forum .forum-hero) {
+  -webkit-backdrop-filter: var(--aurora-blur);
+  backdrop-filter: var(--aurora-blur);
+}
+
+.topbar::before { -webkit-backdrop-filter: var(--aurora-blur); backdrop-filter: var(--aurora-blur); }
+@media (min-width: 1024px) {
+  body .topbar { background: var(--aurora-reading) !important; border-color: var(--aurora-edge); }
+}
+@media (max-width: 1023px) {
+  body #mobileDock,
+  body.has-wallpaper #mobileDock {
+    background: var(--aurora-reading) !important;
+    border-color: var(--aurora-edge) !important;
+    box-shadow: var(--aurora-shadow) !important;
+    -webkit-backdrop-filter: var(--aurora-blur);
+    backdrop-filter: var(--aurora-blur);
+    transition: transform var(--motion-duration-dock) var(--motion-spring-out), opacity 160ms !important;
+  }
+  body #mobileDock::before { opacity: .26; }
+  body #mobileDock button small {
+    transition: transform 160ms var(--motion-ease-out), opacity 160ms !important;
+  }
+  body #mobileDock button,
+  body #mobileDock button span { transition: transform 160ms var(--motion-ease-out) !important; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body, body.has-wallpaper { --aurora-reading: var(--aurora-solid); --aurora-panel: var(--aurora-solid); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body, body.has-wallpaper {
+    --aurora-reading: var(--aurora-solid);
+    --aurora-panel: var(--aurora-solid);
+    --aurora-blur: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  body .primary-btn:not(:disabled) { position: relative; }
+  body .primary-btn:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(ellipse 72px 52px at var(--mx, 50%) var(--my, 50%), #ffffff36, transparent);
+    opacity: 0;
+    transition: opacity var(--aurora-motion) var(--motion-ease-out);
+  }
+  body .primary-btn:hover::after { opacity: .65; }
+
+  body :is(#home .post-item, #forum .thread-card):hover {
+    background: color-mix(in srgb, var(--aurora-wash) 12%, transparent) !important;
+    border-color: color-mix(in srgb, var(--aurora-link) 40%, var(--aurora-edge));
+  }
+  html.motion-enabled body :is(#home .post-item, #forum .thread-card).motion-settled {
+    transition: transform var(--aurora-motion) var(--motion-ease-out);
+  }
+  html.motion-enabled body :is(#home .post-item, #forum .thread-card).motion-settled:hover:not(:active) {
+    transform: translate3d(0, -2px, 0);
+  }
+  body :is(#home .post-item, #forum .thread-card)::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 16px;
+    width: min(112px, 26%);
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--aurora-accent);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0) scaleX(.25);
+    transform-origin: left;
+    transition: transform var(--aurora-motion) var(--motion-ease-out), opacity var(--aurora-motion) var(--motion-ease-out);
+  }
+  body :is(#home .post-item, #forum .thread-card):hover::after {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  #home .hero-visual:hover .hero-node,
+  #forum .forum-hero:hover::after { animation: aurora-orbit-drift 16s ease-in-out; }
+  #home .hero-visual:hover .node-two { animation-duration: 19s; animation-direction: reverse; }
+  #home .hero-visual:hover .node-three { animation-duration: 13s; }
+  #forum .forum-hero:hover::after { --aurora-orbit-tilt: -18deg; }
+}
+@keyframes aurora-orbit-drift {
+  0%, 100% { transform: rotate(var(--aurora-orbit-tilt, 0deg)); }
+  50% { transform: translate3d(0, -7px, 0) rotate(calc(var(--aurora-orbit-tilt, 0deg) + 4deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep state-specific transforms (drawer closed, dock selection) intact. */
+  html:root *, html:root *::before, html:root *::after, html:root *::backdrop {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "aurora-glass-refresh",
+  title: "极光玻璃：深浅主题焕新",
+  description: "首页、社区和导航换上新的极光玻璃，同时保留原来的信息密度与操作方式。",
+  type: "更新日志",
+  tags: ["界面", "动效", "无障碍"],
+  read_time: "1 分钟",
+  lead: "浅色是雾白和蓝紫，深色是靛蓝和青光。视觉重点放在首页、社区及当前导航，正文信息流保持安静。",
+  body: "## 这次更新\n\n- 手机上滑时，顶栏玻璃收为浮动胶囊，触控面积不变。\n- 桌面主按钮会跟随指针亮起柔光，浏览文章与帖子时有细小的掠光反馈。\n- 开启系统「减少动态效果」时，切换直接完成；不支持玻璃模糊的浏览器会使用当前主题的不透明面板。",
+  status: "published",
+  published_at: "2026-12-03T19:58:00+08:00"
+}, {
   permalink: "directional-tab-motion",
   title: "主导航更新：切页跟着手走",
   description: "手机沿底栏左右滑入，电脑随侧栏上下切换。",

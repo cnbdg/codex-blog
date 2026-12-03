@@ -48,6 +48,24 @@
   --ds-shadow-sm: 0 7px 24px rgba(26, 43, 61, .055);
   --ds-shadow-md: 0 20px 58px rgba(26, 43, 61, .09);
   --ds-ease: cubic-bezier(.2, .8, .2, 1);
+  --aurora-canvas: #eaf0f9;
+  --aurora-ink: #17283e;
+  --aurora-muted: #475a73;
+  --aurora-link: #18539f;
+  --aurora-solid: #fff;
+  --aurora-panel: rgba(248, 251, 255, .88);
+  --aurora-edge: rgba(32, 61, 102, .15);
+  --aurora-rim: rgba(255, 255, 255, .88);
+  --aurora-shadow: 0 14px 38px rgba(34, 62, 107, .09), inset 0 1px 0 var(--aurora-rim);
+  --aurora-wash: #a2dafa;
+  --aurora-bloom: #c8c1fb;
+  --aurora-tide: #abdfe0;
+  --aurora-title-start: #17325a;
+  --aurora-title-end: #513b9a;
+  --aurora-cta: linear-gradient(110deg, #1159b7, #2258bd 54%, #5e42ba);
+  --aurora-selection: linear-gradient(112deg, #dfebff, #ede8ff);
+  --aurora-accent: linear-gradient(90deg, #0a7eca, #6052df 62%, #8650cc);
+  --aurora-motion: 160ms;
 }
 
 body.dark {
@@ -78,6 +96,22 @@ body.dark {
   --ios-glass-shadow: 0 22px 62px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .10);
   --ds-shadow-sm: 0 9px 28px rgba(0, 0, 0, .25);
   --ds-shadow-md: 0 24px 68px rgba(0, 0, 0, .4);
+  --aurora-canvas: #0a101d;
+  --aurora-ink: #f1f6ff;
+  --aurora-muted: #b0bfd4;
+  --aurora-link: #a0caff;
+  --aurora-solid: #131e31;
+  --aurora-panel: rgba(16, 25, 43, .88);
+  --aurora-edge: rgba(255, 255, 255, .08);
+  --aurora-rim: rgba(255, 255, 255, .12);
+  --aurora-shadow: 0 14px 38px rgba(0, 3, 12, .25), inset 0 1px 0 var(--aurora-rim);
+  --aurora-wash: #203f72;
+  --aurora-bloom: #33265d;
+  --aurora-tide: #12484f;
+  --aurora-title-start: #eff6ff;
+  --aurora-title-end: #c5afff;
+  --aurora-selection: linear-gradient(112deg, #1e3558, #332b56);
+  --aurora-accent: linear-gradient(90deg, #63e3f5, #859bff 62%, #c5a0ff);
 }
 
 html {
@@ -887,4 +921,166 @@ body.has-wallpaper .forum-hero { backdrop-filter: blur(15px) saturate(1.08); }
   .message-list .dm-message > p { font-size: .9375rem; }
   #searchDialog .user-search-item { gap: 8px; }
   #searchDialog :is(.follow-button, .chat-button) { min-height: 44px; }
+}
+
+/* Aurora glass: keep the display surfaces expressive and the reading surfaces quiet. */
+body {
+  --text: var(--aurora-ink);
+  --muted: var(--aurora-muted);
+}
+
+body:not(.has-wallpaper) {
+  background:
+    linear-gradient(#0000, var(--aurora-canvas) 900px),
+    radial-gradient(ellipse 75% 580px at 90% 0%, var(--aurora-wash), transparent),
+    radial-gradient(ellipse 62% 720px at 10% 30%, var(--aurora-bloom), transparent),
+    radial-gradient(ellipse 64% 700px at 85% 70%, var(--aurora-tide), transparent),
+    var(--aurora-canvas);
+}
+
+body:not(.has-wallpaper)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .024;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23777' d='M0 0h128v128H0z' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body.has-wallpaper::after {
+  background:
+    radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--aurora-wash) 34%, transparent), transparent 68%),
+    color-mix(in srgb, var(--aurora-canvas) 43%, transparent);
+}
+body.dark.has-wallpaper::after {
+  background:
+    radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--aurora-wash) 50%, transparent), transparent 68%),
+    color-mix(in srgb, var(--aurora-canvas) 64%, transparent);
+}
+
+body :is(#home .social-hero, #forum .forum-hero) {
+  position: relative;
+  isolation: isolate;
+  border-color: var(--aurora-edge) !important;
+  background:
+    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--aurora-wash) 67%, transparent), transparent 74%),
+    radial-gradient(ellipse at 69% 108%, color-mix(in srgb, var(--aurora-bloom) 76%, transparent), transparent 71%),
+    var(--aurora-panel) !important;
+  box-shadow: var(--aurora-shadow) !important;
+}
+
+:is(#home .social-hero, #forum .forum-hero) h1 {
+  color: var(--aurora-ink);
+  letter-spacing: -.04em;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  :is(#home .social-hero, #forum .forum-hero) h1 {
+    background: linear-gradient(120deg, var(--aurora-title-start) 28%, var(--aurora-title-end) 81%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+:is(#home .social-hero, #forum .forum-hero) :is(.hello, small) { color: var(--aurora-link); }
+body #home .social-hero .hero-copy > p:not(.hello),
+body #forum .forum-hero .forum-hero-copy p { color: var(--aurora-muted); }
+#home .social-hero::after { display: block; opacity: .25; }
+#home .hero-visual::before { inset: 17px 43px 12px 35px; }
+#home .hero-orbit { border-color: color-mix(in srgb, var(--aurora-link) 37%, transparent); }
+#home .hero-node { animation: none; }
+#home .node-one { background: linear-gradient(140deg, #7a4abb, #a14886); }
+#home .node-two { background: var(--aurora-cta); }
+#home .node-three { background: linear-gradient(140deg, #126b78, #087a63); }
+
+@media (min-width: 1024px) {
+  #forum .forum-hero::after {
+    content: "";
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 11% 10% 11% auto;
+    width: 25%;
+    height: auto;
+    border: 1px solid color-mix(in srgb, var(--aurora-link) 23%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: rotate(-18deg);
+    background: radial-gradient(circle at 72% 22%, var(--aurora-link) 0 3px, transparent 4px);
+  }
+}
+
+body .primary-btn,
+body #mobileComposeFab {
+  color: #fff !important;
+  background: var(--aurora-cta) !important;
+}
+
+:where(.post-list > .post-item, .thread-list > .thread-card) { position: relative; }
+:is(.post-list > .post-item, .thread-list > .thread-card) :is(h2, h3, .thread-title, .post-title) { color: var(--aurora-ink); }
+:is(.post-list > .post-item, .thread-list > .thread-card) :is(.description, p, time) { color: var(--aurora-muted); }
+body :is(#home #filters button, #forum .forum-toolbar button, #forum .forum-sort-tabs button.active,
+  .post-item .type, .thread-card .thread-type, .friendship-card small) { color: var(--aurora-link); }
+body :is(.forum-thread-search, .search-box) input::placeholder { color: var(--aurora-muted); opacity: 1; }
+
+/* Reuse the existing movable selection plate, not a second active background. */
+.topbar nav .macos-sidebar-selection,
+#mobileDock .liquid-glass-indicator,
+body.dark #mobileDock .liquid-glass-indicator {
+  background: var(--aurora-selection);
+  border-color: var(--aurora-edge);
+  box-shadow: inset 0 1px 0 var(--aurora-rim);
+}
+#mainNav > a.active { position: relative; }
+#mainNav > a.active::after,
+#mobileDock button.active > span::before {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: auto 22% 4px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--aurora-accent);
+  pointer-events: none;
+}
+#mobileDock button.active > span { position: relative; }
+#mobileDock button.active > span::before { inset: auto 20% 0; }
+#mobileDock button.active span,
+#mobileDock button.active small { color: var(--aurora-link); }
+
+@media (max-width: 1023px) {
+  body #home .feed-head { width: auto; }
+  body .topbar,
+  body.has-wallpaper .topbar {
+    background: transparent !important;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar::before {
+    content: "";
+    position: absolute;
+    inset: env(safe-area-inset-top) 0 0;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid var(--aurora-edge);
+    border-radius: var(--radius-full);
+    background: var(--aurora-panel);
+    box-shadow: var(--aurora-shadow);
+    transform: scale(1.045, 1.1);
+    transition: transform var(--aurora-motion) var(--motion-ease-out);
+  }
+  html[data-aurora-scrolled] .topbar::before { transform: scale(.96, .88); }
+  #mainNav > a.active { background: var(--aurora-selection) !important; }
+  #mainNav > a.active::after { inset-inline: 11% 62%; }
+  body .topbar .actions button,
+  body .topbar .logo { min-width: 44px; min-height: 44px; }
+  :is(.forum-sort-tabs, .message-inbox-tabs, #pagination, .post-bottom, .thread-actions) button,
+  :is(.reader-mobile-actions, .thread-actions) :is(a, button),
+  :is(#forumTypeFilter, #forumThreadSearch, #refreshThreadsBtn, .messages-inbox-head > button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

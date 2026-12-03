@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, ".ui-check");
-const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const chromePath = process.env.SELF_CHECK_CHROME || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const mime = new Map([
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
@@ -51,17 +51,25 @@ function startServer() {
         let body = source
           .replace(/<link\b[^>]*href="https:\/\/fonts\.[^"]+"[^>]*>/g, "")
           .replace(/<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"><\/script>/, "");
-        if (process.env.UI_CAPTURE_THEME === "dark") {
-          body = body.replace("</head>", `<script>localStorage.setItem("yu-theme","dark")</script></head>`);
-        }
-        if (process.env.UI_CAPTURE_WALLPAPER === "mock") {
-          body = body.replace(/(<script src="config\.js[^>]*><\/script>)/, `$1<script>if(window.BLOG_CONFIG?.wallpaperSettings){BLOG_CONFIG.wallpaperSettings.desktop=[];BLOG_CONFIG.wallpaperSettings.mobile=[];BLOG_CONFIG.wallpaperSettings.desktopDefault="/__wallpaper.svg";BLOG_CONFIG.wallpaperSettings.mobileDefault="/__wallpaper.svg"}</script>`);
-        } else if (process.env.UI_CAPTURE_WALLPAPER !== "1") {
-          body = body.replace(/(<script src="config\.js[^>]*><\/script>)/, `$1<script>if(window.BLOG_CONFIG?.wallpaperSettings){BLOG_CONFIG.wallpaperSettings.desktop=[];BLOG_CONFIG.wallpaperSettings.mobile=[];BLOG_CONFIG.wallpaperSettings.desktopDefault="";BLOG_CONFIG.wallpaperSettings.mobileDefault=""}</script>`);
-        }
+        // Set preferences before app.min.js runs (there is no config.js tag in a build).
+        const wallpaper = process.env.UI_CAPTURE_WALLPAPER;
+        const theme = process.env.UI_CAPTURE_THEME === "dark" ? "dark" : "light";
+        const preferences = { "yu-theme": theme };
+        if (wallpaper !== "1") preferences["cnbdg-wallpaper-choice"] = "custom";
+        if (wallpaper === "mock") preferences["cnbdg-wallpaper-custom"] = "/__wallpaper.svg";
+        const offlineReads = wallpaper !== "1" ? `
+          const originalFetch=window.fetch.bind(window);
+          window.fetch=(input,init)=>{
+            const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
+            const method=init?.method??input?.method??"GET";
+            if(method==="GET" && url.origin!==location.origin && url.pathname.startsWith("/rest/v1/")) return Promise.resolve(Response.json([]));
+            return originalFetch(input,init);
+          };` : "";
+        body = body.replace("</head>", `<script>(()=>{for(const [k,v] of Object.entries(${JSON.stringify(preferences)}))localStorage.setItem(k,v);${offlineReads}})()</script></head>`);
         response.writeHead(200, {
           "cache-control": "no-store",
-          "content-type": "text/html; charset=utf-8"
+          "content-type": "text/html; charset=utf-8",
+          ...(wallpaper !== "1" ? { "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'" } : {})
         });
         response.end(body);
         return;
@@ -132,7 +140,7 @@ async function capture(origin, page, viewport) {
 
   const waitForScreenshot = new Promise((resolveScreenshot, rejectScreenshot) => {
     const startedAt = Date.now();
-    const timeoutMs = process.env.UI_CAPTURE_WALLPAPER === "1" ? 45000 : 20000;
+    const timeoutMs = 45000;
     const check = async () => {
       if (launchError) {
         rejectScreenshot(launchError);
@@ -181,10 +189,12 @@ async function capture(origin, page, viewport) {
 
 async function main() {
   await mkdir(output, { recursive: true });
-  const pages = ["home", "forum", "messages", "notifications", "profile"];
+  const allPages = ["home", "forum", "messages", "notifications", "profile"];
+  const pages = process.argv[3] ? [process.argv[3]] : allPages;
+  if (pages.some(page => !allPages.includes(page))) throw new Error("截图页必须是 home、forum、messages、notifications 或 profile");
   const viewports = [
     { name: "desktop", width: 1440, height: 1000 },
-    { name: "mobile", width: 430, height: 932 }
+    { name: "mobile", width: 390, height: 844 }
   ].filter(viewport => !process.argv[2] || viewport.name === process.argv[2]);
 
   if (!viewports.length) throw new Error("视口参数只能是 desktop 或 mobile");
