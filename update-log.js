@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "spatial-console",
+  title: "空间控制台：青紫 HUD 上线",
+  description: "首页、社区和站点页升级为低亮度玻璃控制台，保留浅色模式。",
+  type: "更新日志",
+  tags: ["界面", "动效", "无障碍"],
+  read_time: "1 分钟",
+  lead: "坐标网格和角标划分版块，文章数、标签数、UID 等信息用等宽数字显示。",
+  body: "## 空间控制台\n\n- 深色使用近黑背景与青紫光，浅色保留清楚的描边。\n- 少量版块首次进入视口时轻微淡入，文章数、标签数和站点数只滚动一次。\n- 使用鼠标在首页的轨道装饰上移动时，会出现跟随光晕；触屏和开启「减少动态效果」时不会触发。",
+  status: "published",
+  published_at: "2026-12-03T20:33:00+08:00"
+}, {
   permalink: "aurora-glass-refresh",
   title: "极光玻璃：深浅主题焕新",
   description: "首页、社区和导航换上新的极光玻璃，同时保留原来的信息密度与操作方式。",

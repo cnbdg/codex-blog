@@ -59,7 +59,6 @@
 
   let revealObserver = null;
   let mutationObserver = null;
-  let heroFrame = 0;
   let pointerFrame = 0;
   let activePointerTarget = null;
   const animations = new Map();
@@ -320,32 +319,6 @@
     document.addEventListener("pointercancel", clearMacPointerTarget, { passive: true });
   }
 
-  function initHeroDepth() {
-    const hero = document.querySelector(".social-hero");
-    if (!hero) return;
-    hero.addEventListener("pointermove", event => {
-      if (state.platform !== "macos" || !finePointer.matches || reduceMotion.matches) return;
-      const rect = hero.getBoundingClientRect();
-      const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - .5) * 2));
-      const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - .5) * 2));
-      cancelAnimationFrame(heroFrame);
-      heroFrame = requestAnimationFrame(() => {
-        hero.classList.add("is-pointer-active");
-        hero.style.setProperty("--motion-hero-x", `${x * 4}px`);
-        hero.style.setProperty("--motion-hero-y", `${y * 3}px`);
-        hero.style.setProperty("--motion-hero-rx", `${y * -1.1}deg`);
-        hero.style.setProperty("--motion-hero-ry", `${x * 1.5}deg`);
-      });
-    }, { passive: true });
-    hero.addEventListener("pointerleave", () => {
-      hero.classList.remove("is-pointer-active");
-      hero.style.removeProperty("--motion-hero-x");
-      hero.style.removeProperty("--motion-hero-y");
-      hero.style.removeProperty("--motion-hero-rx");
-      hero.style.removeProperty("--motion-hero-ry");
-    }, { passive: true });
-  }
-
   function syncMotionPreference() {
     state.enabled = !reduceMotion.matches;
     root.classList.toggle("motion-enabled", state.enabled);
@@ -402,7 +375,6 @@
     initAuroraFeedback();
     initReveal();
     initMacPointer();
-    initHeroDepth();
     window.addEventListener("blog-page-change", () => {
       requestAnimationFrame(() => reveal(document.querySelectorAll(".page.active " + revealSelector.replaceAll(",", ",.page.active "))));
     });

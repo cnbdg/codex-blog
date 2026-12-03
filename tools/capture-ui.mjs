@@ -104,6 +104,7 @@ function terminateTree(pid) {
 async function capture(origin, page, viewport) {
   const profile = await mkdtemp(join(tmpdir(), "codex-blog-ui-"));
   const variants = [
+    process.env.UI_CAPTURE_LABEL || "",
     process.env.UI_CAPTURE_THEME === "dark" ? "dark" : "",
     ["1", "mock"].includes(process.env.UI_CAPTURE_WALLPAPER || "") ? "wallpaper" : ""
   ].filter(Boolean);
@@ -119,6 +120,7 @@ async function capture(origin, page, viewport) {
   const chrome = spawn(chromePath, [
     "--headless=new",
     "--disable-gpu",
+    "--force-prefers-reduced-motion=reduce",
     "--no-sandbox",
     "--no-first-run",
     "--no-default-browser-check",
@@ -188,6 +190,7 @@ async function capture(origin, page, viewport) {
 }
 
 async function main() {
+  if (!/^[a-z0-9-]*$/.test(process.env.UI_CAPTURE_LABEL || "")) throw new Error("截图标签只能使用小写字母、数字和短横线");
   await mkdir(output, { recursive: true });
   const allPages = ["home", "forum", "messages", "notifications", "profile"];
   const pages = process.argv[3] ? [process.argv[3]] : allPages;

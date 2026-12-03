@@ -48,24 +48,30 @@
   --ds-shadow-sm: 0 7px 24px rgba(26, 43, 61, .055);
   --ds-shadow-md: 0 20px 58px rgba(26, 43, 61, .09);
   --ds-ease: cubic-bezier(.2, .8, .2, 1);
-  --aurora-canvas: #eaf0f9;
-  --aurora-ink: #17283e;
-  --aurora-muted: #475a73;
-  --aurora-link: #18539f;
+  --aurora-canvas: #e9f0f5;
+  --aurora-ink: #142638;
+  --aurora-muted: #42586d;
+  --aurora-link: #155879;
   --aurora-solid: #fff;
   --aurora-panel: rgba(248, 251, 255, .88);
   --aurora-edge: rgba(32, 61, 102, .15);
   --aurora-rim: rgba(255, 255, 255, .88);
   --aurora-shadow: 0 14px 38px rgba(34, 62, 107, .09), inset 0 1px 0 var(--aurora-rim);
-  --aurora-wash: #a2dafa;
-  --aurora-bloom: #c8c1fb;
-  --aurora-tide: #abdfe0;
-  --aurora-title-start: #17325a;
-  --aurora-title-end: #513b9a;
-  --aurora-cta: linear-gradient(110deg, #1159b7, #2258bd 54%, #5e42ba);
-  --aurora-selection: linear-gradient(112deg, #dfebff, #ede8ff);
-  --aurora-accent: linear-gradient(90deg, #0a7eca, #6052df 62%, #8650cc);
+  --aurora-wash: #c1eaf2;
+  --aurora-bloom: #ddd4fa;
+  --aurora-tide: #d3ebed;
+  --aurora-title-start: #0c4668;
+  --aurora-title-end: #50338b;
+  --aurora-cta: linear-gradient(110deg, #0f5676, #274885 55%, #583ca5);
+  --aurora-selection: linear-gradient(112deg, #dceff6, #ece6fa);
+  --aurora-accent: linear-gradient(90deg, #007691, #6551c1);
   --aurora-motion: 160ms;
+  --hud-signal: #19e1f6;
+  --hud-phase: #a579f8;
+  --hud-grid: rgba(41, 106, 133, .12);
+  --hud-reticle: rgba(28, 93, 120, .50);
+  --hud-hero-shadow: none;
+  --hud-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
 body.dark {
@@ -96,22 +102,25 @@ body.dark {
   --ios-glass-shadow: 0 22px 62px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .10);
   --ds-shadow-sm: 0 9px 28px rgba(0, 0, 0, .25);
   --ds-shadow-md: 0 24px 68px rgba(0, 0, 0, .4);
-  --aurora-canvas: #0a101d;
+  --aurora-canvas: #06080d;
   --aurora-ink: #f1f6ff;
   --aurora-muted: #b0bfd4;
-  --aurora-link: #a0caff;
-  --aurora-solid: #131e31;
-  --aurora-panel: rgba(16, 25, 43, .88);
+  --aurora-link: #92e8f4;
+  --aurora-solid: #121b2a;
+  --aurora-panel: rgba(13, 19, 30, .91);
   --aurora-edge: rgba(255, 255, 255, .08);
   --aurora-rim: rgba(255, 255, 255, .12);
   --aurora-shadow: 0 14px 38px rgba(0, 3, 12, .25), inset 0 1px 0 var(--aurora-rim);
-  --aurora-wash: #203f72;
-  --aurora-bloom: #33265d;
-  --aurora-tide: #12484f;
-  --aurora-title-start: #eff6ff;
-  --aurora-title-end: #c5afff;
-  --aurora-selection: linear-gradient(112deg, #1e3558, #332b56);
-  --aurora-accent: linear-gradient(90deg, #63e3f5, #859bff 62%, #c5a0ff);
+  --aurora-wash: #103341;
+  --aurora-bloom: #211b38;
+  --aurora-tide: #102731;
+  --aurora-title-start: #ecfdff;
+  --aurora-title-end: #c4aaff;
+  --aurora-selection: linear-gradient(112deg, #162e3e, #28243e);
+  --aurora-accent: linear-gradient(90deg, var(--hud-signal), var(--hud-phase));
+  --hud-grid: rgba(155, 221, 240, .12);
+  --hud-reticle: rgba(110, 211, 235, .60);
+  --hud-hero-shadow: 0 0 22px rgba(100, 200, 247, .12);
 }
 
 html {
@@ -923,7 +932,7 @@ body.has-wallpaper .forum-hero { backdrop-filter: blur(15px) saturate(1.08); }
   #searchDialog :is(.follow-button, .chat-button) { min-height: 44px; }
 }
 
-/* Aurora glass: keep the display surfaces expressive and the reading surfaces quiet. */
+/* Spatial console: keep the display surfaces expressive and the reading surfaces quiet. */
 body {
   --text: var(--aurora-ink);
   --muted: var(--aurora-muted);
@@ -986,30 +995,113 @@ body :is(#home .social-hero, #forum .forum-hero) {
 :is(#home .social-hero, #forum .forum-hero) :is(.hello, small) { color: var(--aurora-link); }
 body #home .social-hero .hero-copy > p:not(.hello),
 body #forum .forum-hero .forum-hero-copy p { color: var(--aurora-muted); }
-#home .social-hero::after { display: block; opacity: .25; }
-#home .hero-visual::before { inset: 17px 43px 12px 35px; }
-#home .hero-orbit { border-color: color-mix(in srgb, var(--aurora-link) 37%, transparent); }
-#home .hero-node { animation: none; }
-#home .node-one { background: linear-gradient(140deg, #7a4abb, #a14886); }
-#home .node-two { background: var(--aurora-cta); }
-#home .node-three { background: linear-gradient(140deg, #126b78, #087a63); }
-
-@media (min-width: 1024px) {
-  #forum .forum-hero::after {
-    content: "";
-    display: block;
-    position: absolute;
-    z-index: -1;
-    inset: 11% 10% 11% auto;
-    width: 25%;
-    height: auto;
-    border: 1px solid color-mix(in srgb, var(--aurora-link) 23%, transparent);
-    border-radius: 50%;
-    pointer-events: none;
-    transform: rotate(-18deg);
-    background: radial-gradient(circle at 72% 22%, var(--aurora-link) 0 3px, transparent 4px);
-  }
+#home .hero-visual::before {
+  inset: 16px 31px 14px 29px;
+  background: radial-gradient(ellipse at 42% 42%, color-mix(in srgb, var(--hud-signal) 18%, transparent), transparent 70%);
+  box-shadow: inset 0 0 0 1px var(--hud-grid);
 }
+#home .hero-orbit { border-color: var(--hud-reticle); }
+#home .orbit-two { border-style: dashed; opacity: .72; }
+#home .hero-visual .hero-node,
+#home .hero-visual:hover .hero-node,
+#forum .forum-hero:hover::after { animation: none !important; }
+#home .node-one { background: linear-gradient(140deg, #594193, #41305d); }
+#home .node-two { background: var(--aurora-cta); }
+#home .node-three { background: linear-gradient(140deg, #146e84, #135264); }
+
+:is(#home .social-hero, #forum .forum-hero, .inner-title) h1 {
+  text-shadow: var(--hud-hero-shadow);
+}
+:is(#home .social-hero, #forum .forum-hero, #app .inner-title) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+:is(#home .social-hero, #forum .forum-hero, #app .inner-title)::after,
+#app > :is(#home, #forum)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: inherit;
+  transform: none;
+  opacity: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--hud-grid) 1px, transparent 1px),
+    linear-gradient(var(--hud-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 76% 32%, #000 12%, transparent 76%);
+}
+#app > :is(#home, #forum) { position: relative; isolation: isolate; }
+#app > :is(#home, #forum)::before {
+  inset: 0 0 auto;
+  height: min(680px, 100%);
+  opacity: .48;
+}
+
+/* A border masked into four corners keeps the middle of the frame quiet. */
+:is(#home .social-hero, #forum .forum-hero, #app .inner-title, #home .friendship-card,
+    #home .author-card, .desktop-context-card) { position: relative; }
+:is(#home .social-hero, #forum .forum-hero, #app .inner-title, #home .friendship-card,
+    #home .author-card, .desktop-context-card)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 10px;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--hud-reticle);
+  border-radius: var(--radius-sm);
+  background: none;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) top left / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) top right / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) bottom left / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) bottom right / 14px 14px no-repeat;
+}
+
+:is(.social-hero .hello, .forum-hero-copy small, .friendship-card small, .inner-title small,
+    .stats b, .post-meta, .post-bottom time, .post-item .type, .thread-meta, .thread-type, .thread-flag,
+    .tag-cloud, .account-uid, .profile-page-meta > :first-child, .user-profile-uid, .user-search-identity small) {
+  font-family: var(--hud-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+}
+.author-card .stats b { color: var(--aurora-link); }
+body [data-hud-counting] { position: relative; color: transparent !important; }
+[data-hud-count-visual] {
+  position: absolute;
+  inset: 0;
+  color: var(--aurora-link);
+  font: inherit;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #home .hero-visual { isolation: isolate; overflow: clip; }
+  [data-hud-pointer-glow] {
+    position: absolute;
+    z-index: 0;
+    inset: 0 auto auto 0;
+    width: 144px;
+    height: 144px;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle, color-mix(in srgb, var(--hud-signal) 28%, transparent), transparent 69%);
+    transition: opacity var(--aurora-motion) var(--motion-ease-out);
+  }
+  .hero-visual:hover > [data-hud-pointer-glow] { opacity: 1; }
+}
+[data-hud-pointer-glow][hidden] { display: none; }
 
 body .primary-btn,
 body #mobileComposeFab {

@@ -48,6 +48,7 @@ const jsSources = [
   "moderation.js",
   "admin.js",
   "motion-system.js",
+  "ui-effects.js",
   "interaction.js",
   "mobile-shell.js",
   "desktop-shell.js",

@@ -707,14 +707,16 @@ html.motion-enabled .logo:active .logo-mark {
   dialog[open]::backdrop,
   #toast,
   .incoming-message-bubble,
-  #navBackdrop,
-  .topbar nav {
+  #navBackdrop {
     animation: none !important;
     transform: none !important;
     filter: none !important;
     transition: none !important;
     will-change: auto !important;
   }
+
+  /* The drawer transform encodes its position as well as its animation. */
+  html.motion-platform-ios .topbar nav { transition: none !important; }
 
   html { scroll-behavior: auto; }
   .page.active { will-change: auto !important; }

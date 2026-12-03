@@ -565,6 +565,9 @@
             && drawer.getAttribute("aria-hidden") === "true"
             && d.querySelector("#navBackdrop")?.getAttribute("aria-hidden") === "true";
           assert(mobileDrawer.programmaticClose, "手机程序化切页后侧栏的交互与无障碍状态没有完整复位");
+          if (!baseChecks.motionEnabled) {
+            assert(drawer.getBoundingClientRect().right <= 1, "减少动态效果时，已关闭的手机侧栏仍留在屏幕内");
+          }
           w.blogUI.navigate("home", { history: false, animate: false });
           d.querySelector("#menuBtn").click();
           await wait(30);
