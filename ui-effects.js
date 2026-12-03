@@ -42,6 +42,15 @@
     const pending = new Map();
     let frame = 0;
 
+    // The visible count is decoration, not part of the authoritative value.
+    function readValue(target) {
+      const visual = active.get(target)?.visual;
+      const raw = visual
+        ? [...target.childNodes].filter(node => node !== visual).map(node => node.textContent || "").join("")
+        : target.textContent;
+      return Number(raw.trim());
+    }
+
     function finish(target) {
       active.get(target)?.visual.remove();
       active.delete(target);
@@ -49,21 +58,32 @@
     }
 
     function tick(now) {
-      for (const [target, { visual, value, start }] of active) {
-        // A feed refresh may already have replaced the whole display value.
-        const elapsed = Math.min(1, (now - start) / 300);
-        if (!visual.isConnected || elapsed >= 1) {
+      for (const [target, state] of active) {
+        const { visual, start } = state;
+        const elapsed = Math.min(1, Math.max(0, (now - start) / 300));
+        if (!target.isConnected || elapsed >= 1) {
           finish(target);
           continue;
         }
-        const count = String(Math.round(value * (1 - (1 - elapsed) ** 3)));
+        // A feed refresh can replace the real text and drop the decoration.
+        // Resume from the fresh total without extending the original deadline.
+        if (!target.contains(visual)) {
+          const next = readValue(target);
+          if (!Number.isSafeInteger(next) || next <= 0) {
+            finish(target);
+            continue;
+          }
+          state.value = next;
+          target.append(visual);
+        }
+        const count = String(Math.round(state.value * (1 - (1 - elapsed) ** 3)));
         if (visual.textContent !== count) visual.textContent = count;
       }
       frame = active.size ? requestAnimationFrame(tick) : 0;
     }
 
     function start(target) {
-      const value = Number(target.textContent.trim());
+      const value = readValue(target);
       if (reduced.matches || !visible.has(target) || !Number.isSafeInteger(value) || value <= 0) return;
 
       pending.get(target)?.disconnect();
@@ -101,6 +121,7 @@
       });
     }, { threshold: .6 });
     counters.forEach(target => observer.observe(target));
+
     reduced.addEventListener("change", () => {
       if (!reduced.matches) return;
       observer.disconnect();

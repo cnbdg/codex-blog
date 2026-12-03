@@ -69,6 +69,7 @@
             newestPostDateTime: d.querySelector("#postList .post-item time")?.dateTime || ""
           };
           assert(baseChecks.modulesLoaded, "页面核心模块没有完整加载");
+          assert(baseChecks.wallpaperMode && baseChecks.wallpaperVariable.includes("/__self-check-wallpaper.svg"), "页面测试没有加载本地壁纸场景");
           assert(baseChecks.captchaConfigured, "登录人机验证配置缺失");
           assert(baseChecks.markdownSanitized && baseChecks.markdownVideo, "Markdown 视频渲染或安全清理未通过测试");
           assert(baseChecks.markdownMath, `Markdown 数学公式渲染未通过测试：${renderedMathMarkdown}`);

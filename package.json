@@ -4,7 +4,7 @@
     "build": "node tools/build-assets.mjs",
     "build:pages": "node tools/build-assets.mjs --refresh-content",
     "test:motion": "node tools/nav-motion-self-check.mjs",
-    "test": "node tools/home-feed-self-check.mjs && node tools/public-posts-self-check.mjs && node tools/content-pages-self-check.mjs && npm run test:motion && node tools/browser-self-check.mjs"
+    "test": "node tools/home-feed-self-check.mjs && node tools/public-posts-self-check.mjs && node tools/content-pages-self-check.mjs && node tools/forum-excerpt-self-check.mjs && node tools/ui-effects-self-check.mjs && npm run test:motion && node tools/browser-self-check.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.115.0",

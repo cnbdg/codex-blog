@@ -42,6 +42,11 @@ function startStaticServer() {
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url || "/", "http://127.0.0.1");
+      if (url.pathname === "/__self-check-wallpaper.svg") {
+        response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
+        response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1440"><path fill="#132836" d="M0 0h960v1440H0z"/><path fill="#624b89" d="M0 640 960 100v1340H0z"/><circle fill="#9adbd7" cx="660" cy="370" r="290"/><path fill="#e0b683" d="M0 1190 960 940v500H0z"/></svg>');
+        return;
+      }
       if (url.pathname === "/__publication-posts") {
         if (request.method === "POST") {
           let raw = "";
@@ -74,8 +79,10 @@ function startStaticServer() {
         const source = await readFile(resolve(root, relative === "__self-check-index.html" ? "index.html" : relative), "utf8");
         let body = source
           .replace(/<link\b[^>]*href="https:\/\/fonts\.[^"]+"[^>]*>/g, "")
-          .replace(/<script\s+src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2|(?:\.\/|\.\.\/)?vendor\/supabase\.js[^\"]*)"><\/script>/, "")
-          .replace(/(<script src="config\.js[^>]*><\/script>)/, `$1<script>if(window.BLOG_CONFIG?.wallpaperSettings){BLOG_CONFIG.wallpaperSettings.desktop=[];BLOG_CONFIG.wallpaperSettings.mobile=[];BLOG_CONFIG.wallpaperSettings.desktopDefault="";BLOG_CONFIG.wallpaperSettings.mobileDefault=""}</script>`);
+          .replace(/<script\s+src="(?:https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2|(?:\.\/|\.\.\/)?vendor\/supabase\.js[^\"]*)"><\/script>/, "");
+        // Use the same stored choices as a visitor instead of rewriting a
+        // config.js tag that no longer exists in the bundled page.
+        body = body.replace("</head>", '<script>localStorage.setItem("cnbdg-wallpaper-choice","custom");localStorage.setItem("cnbdg-wallpaper-custom","/__self-check-wallpaper.svg")</script></head>');
         // Exercise the real anonymous-fetch implementation against a local
         // in-memory cloud. Never issue test reads/writes to production.
         body = body.replace("</head>", `<script>(()=>{const nativeFetch=window.fetch.bind(window);window.fetch=(input,options)=>{const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);if(url.pathname==='/rest/v1/posts')return nativeFetch('/__publication-posts'+url.search,options);return nativeFetch(input,options);};})();</script></head>`);

@@ -70,9 +70,17 @@ const overlay = metric.querySelector("[data-hud-count-visual]");
 assert.equal(overlay.getAttribute("aria-hidden"), "true");
 assert.equal(metric.firstChild.textContent, "42", "counter leaves the data value unchanged");
 assert.ok(Number(overlay.textContent) > 0 && Number(overlay.textContent) < 42);
+// Same write shape as script.js when the cloud feed replaces its cached totals.
+metric.textContent = "96";
+assert.equal(overlay.isConnected, false);
+normal.step(200);
+const refreshed = metric.querySelector("[data-hud-count-visual]");
+assert.ok(refreshed, "a feed rewrite must not cut the animation short");
+assert.equal(metric.firstChild.textContent, "96");
+assert.ok(Number(refreshed.textContent) > 0 && Number(refreshed.textContent) < 96, "count cannot read its own overlay");
 normal.step(320);
 counts.show(metric);
-assert.equal(metric.textContent, "42");
+assert.equal(metric.textContent, "96");
 assert.equal(metric.hasAttribute("data-hud-counting"), false, "counter cleans up and cannot replay");
 
 normal.move("touch");

@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "clean-community-previews",
+  title: "修复社区摘要与首页统计",
+  description: "社区卡片不再显示图片和视频网址；首页统计可以在列表刷新时正常播完。",
+  type: "更新日志",
+  tags: ["Bug 修复", "社区", "首页"],
+  read_time: "1 分钟",
+  lead: "列表摘要只展示便于扫读的文字。图片和视频仍在帖子详情中正常显示。",
+  body: "## 这次修复\n\n- 社区摘要移除图片、视频和裸网址；普通链接保留文字。\n- 首页作者统计读取真实数字，列表中途刷新时使用新数据播完，不会把动画数字拼进统计。\n- 增加媒体摘要和计数中途刷新两项回归用例，浏览器自检也会验证壁纸模式已启用。",
+  status: "published",
+  published_at: "2026-12-03T21:24:00+08:00"
+}, {
   permalink: "spatial-console",
   title: "空间控制台：青紫 HUD 上线",
   description: "首页、社区和站点页升级为低亮度玻璃控制台，保留浅色模式。",

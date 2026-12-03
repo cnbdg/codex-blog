@@ -236,6 +236,23 @@
     }
   }
 
+  // Feed cards show a plain-text teaser, so media Markdown has to disappear
+  // entirely: stripping only the syntax leaves a raw storage URL in the card.
+  function threadExcerpt(content) {
+    return String(content || "")
+      .replace(/!\[([^\]]*)\]\((\S+?)(?:\s+["'].*?["'])?\)/g, "")
+      .replace(/@\[(?:视频|video)\]\((\S+?)(?:\s+["'].*?["'])?\)/gi, "")
+      .replace(/\[([^\]]+)\]\((\S+?)(?:\s+["'].*?["'])?\)/g, "$1")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[#>*_`\[\]()~-]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Shared with tools/forum-excerpt-self-check.mjs so the teaser rule is
+  // regression-tested without booting the whole feed.
+  window.forumThreadExcerpt = threadExcerpt;
+
   function sortedThreads() {
     const query = feed.search.toLocaleLowerCase("zh-CN");
     let rows = threads.filter(thread => {
@@ -267,7 +284,7 @@
     }
     $("#threadList").innerHTML = rows.length ? rows.map(thread => {
       const replies = replyCount(thread);
-      const excerpt = thread.content.replace(/[#>*_`\[\]()~-]/g, "").trim();
+      const excerpt = threadExcerpt(thread.content);
       const activeAt = new Date(thread.updated_at) - new Date(thread.created_at) > 60000
         ? `最后回复 ${formatTime(thread.updated_at)}` : `发布于 ${formatTime(thread.created_at)}`;
       return `<article class="thread-card${thread.is_pinned ? " is-pinned" : ""}${thread.is_featured ? " is-featured" : ""}" data-thread-id="${thread.id}" tabindex="0">
