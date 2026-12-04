@@ -189,22 +189,10 @@ html.motion-enabled .motion-reveal.motion-settled {
   will-change: auto;
 }
 
-/* macOS: shallow depth keeps the desktop canvas stable under a precise pointer. */
+/* The pointer controller only transforms the decorative tiles, not the copy. */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
   html.motion-enabled .social-hero .hero-visual {
-    transform:
-      perspective(1100px)
-      translate3d(var(--motion-hero-x, 0px), var(--motion-hero-y, 0px), 0)
-      rotateX(var(--motion-hero-rx, 0deg))
-      rotateY(var(--motion-hero-ry, 0deg))
-      scale(.9);
-    transition: transform 480ms var(--motion-spring-out);
-  }
-
-  html.motion-enabled .social-hero.is-pointer-active .hero-visual {
-    transition-duration: 150ms;
-    transition-timing-function: ease-out;
-    will-change: transform;
+    transform: perspective(1100px) scale(.9);
   }
 }
 

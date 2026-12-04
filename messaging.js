@@ -722,8 +722,13 @@
       const id = String(message.id);
       let entry = messageNodes.get(id);
       if (!entry || entry.markup !== markup[index]) {
+        const freshOwn = wasRendered && !entry && message.sender_id === viewer && !message.revoked_at;
         template.innerHTML = markup[index];
         entry = { node: template.content.firstElementChild, markup: markup[index] };
+        if (freshOwn && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          entry.node.classList.add("message-sent-enter");
+          entry.node.addEventListener("animationend", () => entry.node.classList.remove("message-sent-enter"), { once: true });
+        }
       }
       nextNodes.set(id, entry);
     });

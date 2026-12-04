@@ -65,6 +65,24 @@
     if (input) { input.value = ""; window.search?.(""); setTimeout(() => input.focus(), 0); }
   }
 
+  function syncDockIndicator() {
+    const dock = $(".glass-desktop-dock");
+    const active = dock?.querySelector("a.active");
+    if (!active || !dock.offsetWidth) {
+      dock?.classList.remove("has-dock-indicator");
+      return;
+    }
+    let indicator = dock.querySelector(".desktop-dock-indicator");
+    if (!indicator) {
+      indicator = document.createElement("i");
+      indicator.className = "desktop-dock-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      dock.prepend(indicator);
+    }
+    indicator.style.transform = `translateY(${active.offsetTop}px)`;
+    dock.classList.add("has-dock-indicator");
+  }
+
   function openComposer() {
     if (!window.blogAuth?.user) return window.blogAuth?.openAuth?.("login");
     window.blogUI?.navigate("forum");
@@ -149,12 +167,17 @@
     if (enabled()) buildContextRail();
     syncContext();
     syncSidebarSelection({ instant: true });
+    syncDockIndicator();
     window.addEventListener("blog-page-change", event => {
       syncContext(event.detail);
       syncSidebarSelection();
+      syncDockIndicator();
     });
     document.addEventListener("keydown", onKeydown);
-    window.addEventListener("resize", () => syncSidebarSelection({ instant: true }), { passive: true });
+    window.addEventListener("resize", () => {
+      syncSidebarSelection({ instant: true });
+      syncDockIndicator();
+    }, { passive: true });
     desktop.addEventListener?.("change", () => {
       pendingGo = false;
       if (enabled()) buildContextRail();

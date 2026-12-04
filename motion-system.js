@@ -18,7 +18,7 @@
       "#profilePageGuest:not([hidden]) .profile-page-guest-avatar, #profilePageUser:not([hidden]) .profile-page-meta"],
     admin: [".admin-header-copy"]
   };
-  const entryTiming = { lead: 195, follow: 235, easing: "cubic-bezier(.23, 1, .32, 1)" };
+  const entryTiming = { lead: 180, follow: 210, easing: "cubic-bezier(.22, 1, .36, 1)" };
   const revealSelector = [
     ".post-item",
     ".thread-card",
@@ -138,10 +138,10 @@
     selectors.forEach((selector, index) => {
       const part = page?.querySelector(selector);
       if (!part?.animate) return;
-      const travel = sign * (index ? 12 : 24);
+      const travel = sign * (index ? 3 : 6);
       const transform = mobile ? `translate3d(${travel}px, 0, 0)` : `translate3d(0, ${travel}px, 0)`;
       tracks.push(animateTo(part, { opacity: 1, transform: "none" }, {
-        from: { opacity: index ? .8 : .68, transform },
+        from: { opacity: index ? .78 : 0, transform },
         duration: index ? entryTiming.follow : entryTiming.lead, easing: entryTiming.easing
       }));
     });

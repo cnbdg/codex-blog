@@ -170,18 +170,13 @@
     dockState.animation?.cancel?.();
     if (instant || reduceMotion.matches || !indicator.animate || previousWidth === 0 || Math.abs(x - previousX) < 1) return;
 
-    const distance = x - previousX;
-    const direction = Math.sign(distance) || 1;
-    const stretch = Math.min(1.28, 1 + Math.abs(distance) / 420);
     indicator.style.transformOrigin = "left center";
     const animation = indicator.animate([
       { transform: interrupted ? presentation : `translate3d(${previousX}px, 0, 0) scaleX(${previousWidth / width})` },
-      { transform: `translate3d(${x - direction * 5}px, 0, 0) scaleX(${stretch}) scaleY(.9)`, offset: .56 },
-      { transform: `translate3d(${x + direction * 2}px, 0, 0) scaleX(.985) scaleY(1.015)`, offset: .82 },
       { transform: `translate3d(${x}px, 0, 0) scale(1)` }
     ], {
-      duration: 340,
-      easing: "cubic-bezier(.2, .82, .22, 1)"
+      duration: 220,
+      easing: "ease-out"
     });
     dockState.animation = animation;
     animation.finished.catch(() => {}).finally(() => {
