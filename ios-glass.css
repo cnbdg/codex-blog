@@ -186,7 +186,6 @@ kbd,
     border-radius: var(--radius-md) !important;
   }
 
-  .desktop-context-card,
   .profile-page-side-card {
     border-radius: var(--radius-lg) !important;
   }
@@ -554,7 +553,7 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-item.glass-tile {
 }
 
 @media (min-width: 1024px) {
-  body:not([data-reader-kind]) { --x-rail: 0px; --x-context-gap: 24px; }
+  body:not([data-reader-kind]) { --x-rail: 0px; }
   body:not([data-reader-kind]) #app { padding-top: 76px; }
   body:not([data-reader-kind]) .topbar {
     position: fixed; inset: 0 0 auto; width: auto; height: auto; min-height: 0;
@@ -606,7 +605,6 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-item.glass-tile {
     border-color: var(--glass-border) !important;
     box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
   }
-  body .desktop-context-trends > button { min-height: 58px; padding-block: 7px; }
   body .desktop-context-trends > button > .ui-icon { width: 32px; height: 32px; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {

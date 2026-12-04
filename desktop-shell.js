@@ -112,7 +112,6 @@
       <section class="desktop-context-card desktop-context-about">
         <div><span class="status-dot"></span><strong>社区开放中</strong></div>
         <p>尊重他人、保护隐私，让每一次交流都有意义。</p>
-        <div class="desktop-shortcuts"><span>快速搜索</span><kbd>/</kbd><span>发布话题</span><kbd>N</kbd><span>页面跳转</span><kbd>G</kbd></div>
       </section>`;
     document.body.append(rail);
     rail.addEventListener("click", event => {

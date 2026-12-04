@@ -224,7 +224,7 @@ dialog[open]{transform-origin:center;animation:dialogPolishIn .28s var(--ease-ou
   :root {
     --x-rail:250px;
     --x-feed:620px;
-    --x-right:350px;
+    --x-right:300px;
     --x-main-left:max(calc(var(--x-rail) + 22px), calc(50vw - 510px));
     --blue:#1d9bf0;
     --soft:#eff3f4;
@@ -371,24 +371,20 @@ dialog[open]{transform-origin:center;animation:dialogPolishIn .28s var(--ease-ou
   }
   .desktop-context::-webkit-scrollbar { display:none; }
   .desktop-context-search {
-    display:flex; align-items:center; width:100%; height:45px; gap:10px; padding:0 15px; border:0; border-radius:999px;
-    background:var(--soft); color:var(--muted); font-size:14px; text-align:left; cursor:pointer;
+    display:flex; align-items:center; width:100%; height:38px; gap:10px; padding:0 13px; border:0; border-radius:999px;
+    background:var(--soft); color:var(--muted); font-size:13px; text-align:left; cursor:pointer;
   }
   .desktop-context-search:hover { background:color-mix(in srgb,var(--soft) 78%,var(--line)); }
-  .desktop-context-search > span:first-child { color:var(--muted); font-size:18px; }
-  .desktop-context-card { overflow:hidden; margin-top:16px; border:0; border-radius:16px; background:var(--soft); }
-  .desktop-context-card h2 { margin:0; padding:13px 15px 9px; color:var(--text); font-size:18px; letter-spacing:-.02em; }
+  .desktop-context-card { overflow:hidden; margin-top:10px; border:0; border-radius:14px; background:var(--soft); }
+  .desktop-context-card h2 { margin:0; padding:10px 13px 6px; color:var(--text); font-size:15px; letter-spacing:-.02em; }
   .desktop-context-trends > button {
-    display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; gap:2px; padding:12px 15px; border:0; border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);
+    display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; gap:2px; padding:9px 13px; border:0; border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);
     background:transparent; color:var(--text); text-align:left; cursor:pointer;
   }
   .desktop-context-trends > button:hover { background:color-mix(in srgb,var(--surface) 44%,transparent); }
-  .desktop-context-trends small { color:var(--muted); font-size:11px; }
-  .desktop-context-trends strong { grid-column:1; overflow:hidden; font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
-  .desktop-context-trends span { grid-column:2; grid-row:1 / span 2; align-self:center; color:var(--muted); font-size:20px; }
-  .desktop-context-tips { padding-bottom:10px; }
-  .desktop-context-tips p { margin:0; padding:7px 15px; color:var(--muted); font-size:11px; line-height:1.6; }
-  .desktop-context-tips kbd { padding:2px 5px; border:1px solid var(--line); border-radius:5px; background:var(--surface); color:var(--text); font:10px/1.2 Inter,sans-serif; }
+  .desktop-context-trends small { color:var(--muted); font-size:10.5px; }
+  .desktop-context-trends strong { grid-column:1; overflow:hidden; font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
+  .desktop-context-trends span { grid-column:2; grid-row:1 / span 2; align-self:center; color:var(--muted); font-size:16px; }
   .desktop-context-profile { background:var(--surface); border:1px solid var(--line); }
   .desktop-context-card-head { display:flex; align-items:center; justify-content:space-between; padding:10px 13px; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.08em; }
   .desktop-context-card-head button { display:grid; width:26px; height:26px; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--muted); font-size:18px; cursor:pointer; }
@@ -557,7 +553,7 @@ dialog[open]{transform-origin:center;animation:dialogPolishIn .28s var(--ease-ou
 
 /* Desktop full-width repair and wallpaper-aware translucent information stream. */
 @media (min-width:1024px) {
-  :root { --x-page-pad:clamp(22px,3vw,56px); --x-context-gap:34px; }
+  :root { --x-page-pad:clamp(22px,3vw,56px); --x-context-gap:26px; }
   .page, .forum-page {
     width:calc(100% - var(--x-rail)); max-width:none; margin-left:var(--x-rail); padding:0 var(--x-page-pad) 84px;
     border:0; background:transparent;
