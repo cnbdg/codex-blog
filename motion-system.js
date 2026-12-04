@@ -13,7 +13,7 @@
     home: [".hero-copy", ".feed-head"],
     forum: [".forum-hero-copy", ".forum-toolbar"],
     notifications: [".standalone-page-header > div", ".standalone-section-head"],
-    messages: [".standalone-page-header > div", ".messages-inbox-head"],
+    messages: [".messages-inbox-head", ".message-inbox-tabs"],
     profile: ["#profilePageGuest:not([hidden]) .profile-page-guest-head, #profilePageUser:not([hidden]) .profile-page-identity",
       "#profilePageGuest:not([hidden]) .profile-page-guest-avatar, #profilePageUser:not([hidden]) .profile-page-meta"],
     admin: [".admin-header-copy"]

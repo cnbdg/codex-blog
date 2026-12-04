@@ -1,4 +1,15 @@
 window.LOCAL_UPDATE_POSTS = [{
+  permalink: "glassy-dashboard-v5",
+  title: "Glassy V5：玻璃界面焕新",
+  description: "统一首页、社区和消息的玻璃样式，为手机底栏减轻模糊，帖子正文依旧清晰。",
+  type: "更新日志",
+  tags: ["界面", "手机 UI", "消息"],
+  read_time: "1 分钟",
+  lead: "桌面用胶囊导航和分类卡片帮助快速浏览；手机保留熟悉的五个入口。",
+  body: "## 这次更新\n\n- 首页和社区的卡片按内容分类着色，深浅两种主题都保留明确的边界。\n- 帖子正文使用实色底，不受壁纸明暗影响。\n- 桌面消息页分为会话、对话和资料三栏。快捷短语仅填入草稿，点发送后才会发出。\n- 手机端减少重叠模糊，保留原来的安全区和五个入口；系统要求降低透明度时会使用实色。\n\n本次更新不需要执行 SQL。",
+  status: "published",
+  published_at: "2026-12-04T21:52:00+08:00"
+}, {
   permalink: "clean-community-previews",
   title: "修复社区摘要与首页统计",
   description: "社区卡片不再显示图片和视频网址；首页统计可以在列表刷新时正常播完。",

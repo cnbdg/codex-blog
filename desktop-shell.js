@@ -44,15 +44,17 @@
     const activeRect = active.getBoundingClientRect();
     const x = Math.round(activeRect.left - navRect.left + nav.scrollLeft);
     const y = Math.round(activeRect.top - navRect.top + nav.scrollTop);
+    const previousX = Number.parseFloat(indicator.dataset.x || String(x));
     const previousY = Number.parseFloat(indicator.dataset.y || String(y));
     if (instant || reduceMotion.matches) indicator.style.transition = "none";
     nav.style.setProperty("--mac-sidebar-x", `${x}px`);
     nav.style.setProperty("--mac-sidebar-y", `${y}px`);
     nav.style.setProperty("--mac-sidebar-width", `${Math.round(activeRect.width)}px`);
     nav.style.setProperty("--mac-sidebar-height", `${Math.round(activeRect.height)}px`);
+    indicator.dataset.x = String(x);
     indicator.dataset.y = String(y);
     nav.classList.add("macos-selection-ready");
-    if (state.selectionReady && Math.abs(previousY - y) > 1) state.sidebarMoves += 1;
+    if (state.selectionReady && Math.hypot(previousX - x, previousY - y) > 1) state.sidebarMoves += 1;
     state.selectionReady = true;
     if (indicator.style.transition === "none") sidebarFrame = requestAnimationFrame(() => indicator.style.removeProperty("transition"));
   }
@@ -145,7 +147,7 @@
   }
 
   function init() {
-    buildContextRail();
+    if (enabled()) buildContextRail();
     syncContext();
     syncSidebarSelection({ instant: true });
     window.addEventListener("blog-page-change", event => {
@@ -156,6 +158,7 @@
     window.addEventListener("resize", () => syncSidebarSelection({ instant: true }), { passive: true });
     desktop.addEventListener?.("change", () => {
       pendingGo = false;
+      if (enabled()) buildContextRail();
       syncContext();
       syncSidebarSelection({ instant: true });
     });

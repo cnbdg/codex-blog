@@ -21,7 +21,7 @@
   --radius-lg: 24px;
   --radius-full: 999px;
   --radius-control: var(--radius-md);
-  --radius-card: var(--radius-lg);
+  --radius-card: 18px;
   --radius-dialog: var(--radius-lg);
   --radius-avatar: var(--radius-full);
   --ui-radius: var(--radius-lg);
@@ -958,14 +958,12 @@ body:not(.has-wallpaper)::before {
 }
 
 body.has-wallpaper::after {
-  background:
-    radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--aurora-wash) 34%, transparent), transparent 68%),
-    color-mix(in srgb, var(--aurora-canvas) 43%, transparent);
+  background: color-mix(in srgb, var(--glass-canvas) 72%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 body.dark.has-wallpaper::after {
-  background:
-    radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--aurora-wash) 50%, transparent), transparent 68%),
-    color-mix(in srgb, var(--aurora-canvas) 64%, transparent);
+  background: color-mix(in srgb, var(--glass-canvas) 81%, transparent);
 }
 
 body :is(#home .social-hero, #forum .forum-hero) {
@@ -1175,4 +1173,95 @@ body.dark #mobileDock .liquid-glass-indicator {
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/* Glassy Dashboard V5 — shared material and color, separate from layout. */
+:root {
+  --glass-bg: rgba(255,255,255,.55);
+  --glass-bg-strong: rgba(255,255,255,.72);
+  --glass-border: rgba(255,255,255,.72);
+  --glass-highlight: inset 0 1px 0 rgba(255,255,255,.9);
+  --glass-shadow-sm: 0 8px 24px rgba(15,23,42,.12);
+  --glass-shadow: 0 18px 50px rgba(15,23,42,.14);
+  --glass-blur: 24px;
+  --glass-saturate: 150%;
+  --radius-chip: 999px;
+  --accent-blue: #2f6bff;
+  --tint-blue: rgba(59,130,246,.16);
+  --tint-amber: rgba(245,181,68,.16);
+  --tint-violet: rgba(168,85,247,.16);
+  --tint-mint: rgba(52,211,153,.16);
+  --tint-rose: rgba(244,63,94,.16);
+  --glass-canvas: #e6e9f2;
+  --glass-solid: #f0f3f9;
+  --glass-ink: #17243a;
+  --glass-quiet: #495972;
+  --glass-fog-blue: #a4b9e8;
+  --glass-fog-warm: #e4c4ae;
+  --glass-effect: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+body.dark {
+  --glass-bg: rgba(255,255,255,.06);
+  --glass-bg-strong: rgba(255,255,255,.10);
+  --glass-border: rgba(255,255,255,.10);
+  --glass-highlight: inset 0 1px 0 rgba(255,255,255,.16);
+  --glass-shadow-sm: 0 8px 24px rgba(0,0,0,.28);
+  --glass-shadow: 0 18px 50px rgba(0,0,0,.42);
+  --glass-canvas: #0c101b;
+  --glass-solid: #181e2a;
+  --glass-ink: #fff;
+  --glass-quiet: #bac5d8;
+  --glass-fog-blue: #293d68;
+  --glass-fog-warm: #48332f;
+}
+body {
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+body:not(.has-wallpaper), body.has-wallpaper {
+  background:
+    radial-gradient(ellipse at 18% 0%, var(--glass-fog-blue), transparent 58%),
+    radial-gradient(ellipse at 92% 70%, var(--glass-fog-warm), transparent 55%),
+    var(--glass-canvas);
+}
+body.has-wallpaper::before {
+  filter: brightness(var(--wallpaper-brightness,85%)) blur(max(16px,var(--wallpaper-blur,5px)));
+  transform: scale(1.055);
+}
+.glass-card, .glass-tile {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  background-color: var(--glass-bg);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-effect);
+  backdrop-filter: var(--glass-effect);
+}
+.glass-tile {
+  --tile-tint: var(--tint-blue);
+  background-image: linear-gradient(135deg, var(--tile-tint), transparent 85%);
+}
+.glass-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-chip);
+  background: var(--tile-tint,var(--tint-blue));
+  color: var(--tile-ink,var(--glass-ink));
+  font-size: 10px;
+  line-height: 1.25;
+}
+[data-glass-tone="amber"] { --tile-tint: var(--tint-amber); --tile-ink: #633d04; }
+[data-glass-tone="violet"] { --tile-tint: var(--tint-violet); --tile-ink: #512498; }
+[data-glass-tone="mint"] { --tile-tint: var(--tint-mint); --tile-ink: #075744; }
+[data-glass-tone="rose"] { --tile-tint: var(--tint-rose); --tile-ink: #8e2140; }
+body.dark [data-glass-tone="amber"] { --tile-ink: #f9d086; }
+body.dark [data-glass-tone="violet"] { --tile-ink: #ddbdff; }
+body.dark [data-glass-tone="mint"] { --tile-ink: #a6eed4; }
+body.dark [data-glass-tone="rose"] { --tile-ink: #ffc0cf; }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root, body.dark { --glass-bg: var(--glass-solid); --glass-bg-strong: var(--glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, body.dark { --glass-bg: var(--glass-solid); --glass-bg-strong: var(--glass-solid); --glass-effect: none; }
 }

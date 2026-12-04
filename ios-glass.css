@@ -355,11 +355,11 @@ kbd,
 /* One glass layer per reading group. Wallpaper remains user-controlled,
    with a lower bound to keep text readable against arbitrary photos. */
 body {
-  --aurora-reading: var(--aurora-panel);
-  --aurora-blur: blur(20px) saturate(160%);
+  --aurora-reading: var(--glass-bg);
+  --aurora-blur: var(--glass-effect);
 }
 body.has-wallpaper {
-  --aurora-reading: color-mix(in srgb, var(--aurora-solid) max(84%, var(--panel-opacity)), transparent);
+  --aurora-reading: color-mix(in srgb, var(--glass-bg), var(--glass-solid) clamp(0%, calc(var(--panel-opacity) - 70%), 30%));
 }
 body :is(#home .post-list, #forum .thread-list, .side-card, .friendship-card, .standalone-page-header,
   .standalone-list, .messages-shell, .profile-page-guest, .profile-page-user, .desktop-context-card,
@@ -370,8 +370,8 @@ body.has-wallpaper :is(#home .post-list, #forum .thread-list, .side-card, .frien
   .project-grid article, .friend-grid > a, .about-box, .apply-card, .forum-feed-controls, .forum-toolbar,
   .feed-head, .inner-title, .blog-pagination, .admin-page .admin-panel, .reader-document, footer) {
   background: var(--aurora-reading) !important;
-  border-color: var(--aurora-edge) !important;
-  box-shadow: var(--aurora-shadow);
+  border-color: var(--glass-border) !important;
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
   -webkit-backdrop-filter: var(--aurora-blur);
   backdrop-filter: var(--aurora-blur);
 }
@@ -485,5 +485,304 @@ body.has-wallpaper :is(#home .social-hero, #forum .forum-hero) {
     transition-duration: 0s !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* V5 home: navigation chrome, a single hero pane and independent tiles. */
+.glass-desktop-dock { display: none; }
+.glass-tile-icon, .glass-hero-tiles i {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px;
+  border-radius: 10px; background: var(--tile-tint,var(--tint-blue)); color: var(--tile-ink,var(--glass-ink)); font-style: normal;
+}
+.glass-tile-icon .ui-icon { width: 15px; height: 15px; }
+.glass-tile-top { display: flex; justify-content: space-between; align-items: center; }
+.glass-tile-open {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+  color: var(--glass-ink); opacity: .55; text-decoration: none; font-size: 19px; line-height: 1;
+}
+.glass-tile-open:is(:hover,:focus-visible) { opacity: 1; background: var(--glass-bg-strong); }
+body:is(.has-wallpaper,:not(.has-wallpaper)) #home .social-hero {
+  background: var(--glass-bg) !important; border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-highlight),var(--glass-shadow) !important;
+  min-height: 286px; margin-bottom: 16px;
+}
+body #home .social-hero::before, body #home .social-hero::after { display: none; }
+#home .social-hero .hero-copy :is(h1,p,.hello) { color: var(--glass-ink); }
+#home .social-hero .hero-copy h1 { background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+#home .social-hero .hero-copy > p:not(.hello) { color: var(--glass-quiet); }
+#home .hero-visual.glass-hero-tiles {
+  position: relative; inset: auto; display: block; flex: 0 0 min(35%,260px); min-width: 180px; height: 190px;
+  transform: none; overflow: visible; background: none; border: 0; box-shadow: none; pointer-events: none;
+}
+#home .glass-hero-tiles > span {
+  position: absolute; display: grid; align-content: start; gap: 5px; width: 132px; padding: 12px;
+  color: var(--glass-ink); box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#home .glass-hero-tiles > span:nth-child(1) { left: 0; top: 24px; rotate: -10deg; }
+#home .glass-hero-tiles > span:nth-child(2) { right: 0; top: 0; rotate: 9deg; }
+#home .glass-hero-tiles > span:nth-child(3) { right: 12%; bottom: 0; rotate: -4deg; }
+.glass-hero-tiles small { color: var(--glass-quiet); font-size: 10px; }
+.glass-hero-tiles strong { font-size: 13px; }
+body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; padding: 0;
+  border: 0; background: transparent !important; box-shadow: none; overflow: visible !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-item.glass-tile {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 15px;
+  color: var(--glass-ink); border: 1px solid var(--glass-border); border-radius: var(--radius-card) !important;
+  background: linear-gradient(135deg,var(--tile-tint),transparent 85%), var(--glass-bg) !important;
+  box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+  -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+}
+#home .glass-tile :is(h2,p,.post-top,.post-bottom) { margin: 0; min-width: 0; }
+#home .glass-tile h2 { font-size: 13px; line-height: 1.45; }
+#home .glass-tile h2 a { color: var(--glass-ink); }
+#home .glass-tile :is(h2,p) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#home .glass-tile p { color: var(--glass-quiet); line-height: 1.55; font-size: 11px; }
+#home .glass-tile .post-top { font-size: 10px; color: var(--glass-quiet); }
+#home .glass-tile .post-top .type { color: var(--tile-ink,var(--glass-ink)); background: var(--tile-tint); }
+#home .glass-tile .post-bottom { margin-top: auto; flex-wrap: wrap; gap: 4px 9px; }
+#home .glass-tile .post-bottom :is(time,.tags span) { color: var(--glass-quiet); font-size: 10px; }
+#home .glass-tile .post-bottom time { white-space: nowrap; }
+#home .post-list > :not(.post-item) { grid-column: 1/-1; }
+@media (max-width: 560px) {
+  body:is(.has-wallpaper,:not(.has-wallpaper)) #home .social-hero { min-height: 0; }
+  #home .hero-visual.glass-hero-tiles { display: none; }
+  body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list { grid-template-columns: minmax(0,1fr); }
+}
+
+@media (min-width: 1024px) {
+  body:not([data-reader-kind]) { --x-rail: 0px; --x-context-gap: 24px; }
+  body:not([data-reader-kind]) #app { padding-top: 76px; }
+  body:not([data-reader-kind]) .topbar {
+    position: fixed; inset: 0 0 auto; width: auto; height: auto; min-height: 0;
+    background: transparent !important; border: 0; box-shadow: none; backdrop-filter: none;
+    pointer-events: none;
+  }
+  body:not([data-reader-kind]) .topbar::before { display: none; }
+  body:not([data-reader-kind]) .topbar .nav-wrap {
+    display: grid; grid-template-columns: minmax(44px,1fr) auto minmax(44px,1fr); align-items: center;
+    width: min(100%,1500px); max-width: none; height: auto; padding: 12px clamp(16px,3vw,42px);
+    margin: auto; pointer-events: none;
+  }
+  body .topbar .logo, body .topbar #mainNav, body .topbar .actions { pointer-events: auto; }
+  body .topbar .logo { width: fit-content; min-height: 44px; margin: 0; padding: 0 5px; gap: 9px; }
+  body .topbar .logo-mark { width: 32px; height: 32px; }
+  body .topbar .logo strong { font-size: 12px; color: var(--glass-ink); }
+  body .topbar #mainNav {
+    display: flex; flex-direction: row; align-items: center; position: relative; inset: auto; width: auto;
+    padding: 0 5px; margin: 0; gap: 1px; overflow: visible; background: transparent;
+  }
+  body .topbar #mainNav::before {
+    content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: var(--radius-chip);
+    background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+    -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+  }
+  body .topbar #mainNav > a { min-height: 44px; width: auto; padding: 0 11px; gap: 6px; font-size: 12px; color: var(--glass-quiet); }
+  body .topbar #mainNav > a > .ui-icon { width: 13px; height: 13px; }
+  body .topbar #mainNav > a.active { color: var(--glass-ink); border-color: transparent; background: transparent !important; }
+  body .topbar #mainNav > a.active .ui-icon { color: currentColor; }
+  body .topbar #mainNav > a:hover { background: transparent; color: var(--glass-ink); }
+  body .topbar #mainNav > .macos-sidebar-selection {
+    margin-block: 6px; height: max(0px,calc(var(--mac-sidebar-height,44px) - 12px));
+    border-radius: var(--radius-chip); border-color: var(--glass-border); background: var(--glass-bg-strong);
+    box-shadow: var(--glass-highlight);
+  }
+  body .topbar .actions {
+    display: flex; justify-content: flex-end; align-items: center; flex-direction: row; gap: 1px;
+    margin: 0; padding: 0; border: 0; background: transparent;
+  }
+  body .topbar .actions button { width: 37px; height: 40px; padding: 0; justify-content: center; color: var(--glass-ink); }
+  body .topbar .actions button em { display: none; }
+  body .topbar .actions button .ui-icon { width: 16px; height: 16px; }
+  body .topbar .actions #searchBtn { width: 54px; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight); }
+  body .topbar .actions :is(#notificationBtn,#authBtn) { display: flex; position: relative; margin: 0; background: var(--glass-bg); }
+  body .topbar .actions #authBtn::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; background: #34d399; border: 1px solid var(--glass-solid); border-radius: 50%; }
+  body .topbar .actions :is(#friendsBtn,#menuBtn) { display: none; }
+  body .desktop-context { top: 84px; max-height: calc(100dvh - 100px); }
+  body .desktop-context-search, body .desktop-context-card {
+    border-color: var(--glass-border) !important;
+    box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+  }
+  body .desktop-context-trends > button { min-height: 58px; padding-block: 7px; }
+  body .desktop-context-trends > button > .ui-icon { width: 32px; height: 32px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body .topbar .logo strong { display: none; }
+  body .topbar #mainNav > a { padding-inline: 8px; }
+  body .topbar .actions #wallpaperBtn { display: none; } /* Available in the navigation capsule at this width. */
+}
+@media (min-width: 1280px) {
+  body:not([data-reader-kind]) { --x-page-pad: clamp(72px,6vw,100px); }
+  body .topbar #mainNav > a:not([data-page="home"],[data-page="forum"],[data-page="messages"],[data-page="notifications"]) { display: none; }
+  body:not([data-reader-kind]) .glass-desktop-dock {
+    position: fixed; z-index: 19; inset: 94px auto auto 12px; width: 48px;
+    display: grid; gap: 3px; justify-items: center; padding: 7px 0; border-radius: var(--radius-chip);
+  }
+  .glass-desktop-dock a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--glass-quiet); }
+  .glass-desktop-dock a .ui-icon { width: 18px; height: 18px; }
+  .glass-desktop-dock a:is(.active,:focus-visible) { background: #fff; color: #17243a; }
+  body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  html.motion-enabled body #home .post-item.glass-tile.motion-settled { transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+  html.motion-enabled body #home .post-item.glass-tile.motion-settled:hover:not(:active) { transform: translate3d(0,-5px,0); }
+  #home .stats > span { animation: glass-stat-in 200ms var(--motion-ease-out) both; }
+  #home .stats > span:nth-child(2) { animation-delay: 40ms; }
+  #home .stats > span:nth-child(3) { animation-delay: 80ms; }
+}
+@keyframes glass-stat-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* V5 community: tiles in the feed, a solid reading surface in both thread routes. */
+body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .forum-hero {
+  background: var(--glass-bg) !important; border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-highlight),var(--glass-shadow) !important;
+}
+body #forum .forum-hero::before, body #forum .forum-hero::after { display: none; }
+#forum .forum-hero h1 { color: var(--glass-ink); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+#forum .forum-hero p { color: var(--glass-quiet); }
+body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-list {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; padding: 0;
+  border: 0; background: transparent !important; box-shadow: none; overflow: visible !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-card.glass-tile {
+  border: 1px solid var(--glass-border); border-radius: var(--radius-card) !important;
+  background: linear-gradient(135deg,var(--tile-tint),transparent 82%), var(--glass-bg) !important;
+  box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+  grid-template-columns: 30px minmax(0,1fr); gap: 10px; min-width: 0; padding: 15px; color: var(--glass-ink);
+  -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+}
+#forum .thread-card.glass-tile > .social-avatar {
+  width: 30px; height: 30px; border-radius: 10px !important; margin: 0;
+}
+#forum .thread-card.glass-tile :is(.thread-card-kicker,.thread-meta,.thread-author) { flex-wrap: wrap; gap: 5px 8px; }
+#forum .thread-card.glass-tile :is(.thread-card-kicker,.thread-meta) { font-size: 10px; color: var(--glass-quiet); }
+#forum .thread-card.glass-tile h2 { font-size: 13px; line-height: 1.45; }
+#forum .thread-card.glass-tile h2 a { color: var(--glass-ink); }
+#forum .thread-card.glass-tile :is(h2,p) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#forum .thread-card.glass-tile p { font-size: 11px; color: var(--glass-quiet); }
+#forum .thread-list > :not(.thread-card) { grid-column: 1/-1; }
+#threadContent { --glass-reading-bg: #f5f7fb; --glass-reading-ink: #17243a; }
+body.dark #threadContent { --glass-reading-bg: #161e2d; --glass-reading-ink: #f3f6fc; }
+body #threadContent .forum-thread-body {
+  border: 1px solid var(--glass-border); border-radius: var(--radius-card);
+  background: var(--glass-reading-bg); color: var(--glass-reading-ink);
+  padding: clamp(18px,3vw,34px); box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body #threadContent .forum-thread-body :is(h1,.article-text) { color: var(--glass-reading-ink); }
+#threadContent .forum-thread-body .article-text a { color: #17437c; text-decoration: underline; }
+body.dark #threadContent .forum-thread-body .article-text a { color: #b7d5ff; }
+@media (max-width: 650px) {
+  body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-list { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  html.motion-enabled body #forum .thread-card.glass-tile.motion-settled { transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+  html.motion-enabled body #forum .thread-card.glass-tile.motion-settled:hover:not(:active) { transform: translate3d(0,-5px,0); }
+}
+
+/* V5 messages: intentionally scoped to the page, not the floating DM dialog. */
+#messages .glass-chat-details { display: none; }
+#messages .message-friend-item, #messages .message-group-item { min-height: 58px; }
+#messages .message-friend-item .social-avatar,
+#messages .message-group-avatar { width: 32px; height: 32px; box-shadow: 0 0 0 2px var(--tint-violet); }
+#messages .message-friend-main strong, #messages .message-group-main strong { font-size: 13px; }
+#messages .message-friend-main small, #messages .message-group-main small { font-size: 11px; color: var(--glass-quiet); }
+#messages .messages-inbox, #messages .message-conversation { min-width: 0; min-height: 0; }
+#messages .message-list, #messages .message-thread-header, #messages .message-composer { background: transparent; }
+body.has-wallpaper #messages :is(.messages-inbox,.message-conversation,.message-thread-header,.message-composer) {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#messages .message-list .dm-message {
+  border: 1px solid var(--glass-border); border-radius: 18px !important; color: var(--glass-ink);
+  background: var(--glass-bg-strong); box-shadow: var(--glass-highlight);
+}
+body.dark #messages .message-list .dm-message.other { background: rgba(255,255,255,.09); }
+#messages .message-list .dm-message.own { background: #2f6bff; color: #fff; }
+#messages .message-list .dm-message.other.glass-bubble-tail { border-bottom-left-radius: 6px !important; }
+#messages .message-list .dm-message.own.glass-bubble-tail { border-bottom-right-radius: 6px !important; }
+#messages .dm-message p { font-size: 13px; line-height: 1.6; }
+#messages .dm-message time { font-size: 10px; color: var(--glass-quiet); }
+#messages .dm-message.own time { color: #e6edff; }
+#messages .message-composer textarea { border-radius: var(--radius-chip) !important; background: var(--glass-bg-strong); }
+#messages .message-composer [data-send-message] { width: 34px; min-width: 34px; height: 34px; background: #2f6bff; color: #fff; }
+#messages .glass-message-prompts {
+  display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px;
+}
+#messages .glass-message-prompts button {
+  border: 1px solid var(--glass-border); background: var(--glass-bg-strong);
+  border-radius: var(--radius-chip); padding: 3px 8px; min-height: 27px; color: var(--glass-ink); font-size: 11px;
+  cursor: pointer;
+}
+@media (min-width:1024px) {
+  body.desktop-utility-page #messages > .messages-shell {
+    display: grid; grid-template-columns: minmax(210px,280px) minmax(0,1fr) minmax(160px,220px);
+    gap: 12px; height: calc(100dvh - 122px); border: 0; background: transparent !important; overflow: visible;
+    box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body #messages :is(.messages-inbox,.message-conversation,.glass-chat-details) {
+    border: 1px solid var(--glass-border); border-radius: var(--radius-card);
+    background: var(--glass-bg); box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+    -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+    overflow: hidden;
+  }
+  body.has-wallpaper #messages :is(.messages-inbox,.message-conversation) {
+    -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+  }
+  #messages .glass-chat-details { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
+  #messages .glass-chat-details header { display: grid; gap: 7px; color: var(--glass-ink); }
+  #messages .glass-chat-details header strong { font-size: 15px; overflow-wrap: anywhere; }
+  #messages .glass-chat-details :is(small,p) { color: var(--glass-quiet); font-size: 11px; line-height: 1.65; }
+  #messages .glass-chat-details small { letter-spacing: .08em; }
+  #messages .glass-chat-details p { margin: 0; }
+  #messages .glass-chat-details .glass-chat-privacy { margin-top: auto; }
+}
+@media (max-width:1023px) {
+  #messages .message-composer [data-send-message] { width: 44px; height: 44px; }
+  #messages .glass-message-prompts button { min-height: 36px; }
+}
+
+/* V5 mobile: only outer surfaces sample the backdrop; inner surfaces use tint. */
+@media (max-width:1023px) {
+  body {
+    --glass-blur: 12px;
+    --glass-effect: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+  body.has-wallpaper::before {
+    filter: brightness(var(--wallpaper-brightness,85%)) blur(min(12px,var(--wallpaper-blur,5px)));
+  }
+  body.has-wallpaper::after,
+  body.has-wallpaper .topbar,
+  body #messages .message-composer textarea,
+  body #threadContent :is(.thread-reader-tools,.reader-bottom-actions a) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body .reader-mobile-actions {
+    background: var(--glass-bg-strong); border-color: var(--glass-border);
+    -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
+  }
+  body #mobileDock,
+  body.has-wallpaper #mobileDock {
+    --aurora-reading: var(--glass-bg-strong);
+    --aurora-edge: var(--glass-border);
+    --aurora-shadow: var(--glass-highlight),var(--glass-shadow-sm);
+    border-radius: var(--radius-chip) !important;
+  }
+  body #mobileDock .liquid-glass-indicator { border-radius: var(--radius-chip); }
+}
+@media (max-width:1023px) and (update:slow) {
+  body, body.dark {
+    --glass-bg: color-mix(in srgb,var(--glass-solid) 94%,transparent);
+    --glass-bg-strong: var(--glass-solid);
+    --glass-effect: none;
+  }
+}
+@media (max-width:1023px) and (prefers-reduced-transparency:reduce),
+       (max-width:1023px) and (prefers-contrast:more) {
+  body, body.dark {
+    --glass-bg: var(--glass-solid); --glass-bg-strong: var(--glass-solid); --glass-effect: none;
   }
 }

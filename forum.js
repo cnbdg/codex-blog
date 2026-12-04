@@ -282,12 +282,13 @@
       bookmarkButton.setAttribute("aria-pressed", String(feed.bookmarksOnly));
       bookmarkButton.textContent = feed.bookmarksOnly ? "★ 我的收藏" : "☆ 我的收藏";
     }
-    $("#threadList").innerHTML = rows.length ? rows.map(thread => {
+    $("#threadList").innerHTML = rows.length ? rows.map((thread,index) => {
       const replies = replyCount(thread);
       const excerpt = threadExcerpt(thread.content);
       const activeAt = new Date(thread.updated_at) - new Date(thread.created_at) > 60000
         ? `最后回复 ${formatTime(thread.updated_at)}` : `发布于 ${formatTime(thread.created_at)}`;
-      return `<article class="thread-card${thread.is_pinned ? " is-pinned" : ""}${thread.is_featured ? " is-featured" : ""}" data-thread-id="${thread.id}" tabindex="0">
+      const tone = thread.is_pinned ? "amber" : thread.is_featured ? "violet" : ["blue","mint","rose","amber","violet"][index%5];
+      return `<article class="thread-card glass-tile${thread.is_pinned ? " is-pinned" : ""}${thread.is_featured ? " is-featured" : ""}" data-glass-tone="${tone}" data-thread-id="${thread.id}" tabindex="0">
         ${avatarMarkup(thread)}
         <div class="thread-main"><div class="thread-card-kicker"><span>${threadBadges(thread)}</span><time>${activeAt}</time></div>
           <div class="thread-author"><strong>${escapeText(authorName(thread))}</strong>${titleMarkup(thread)}</div>

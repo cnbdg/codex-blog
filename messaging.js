@@ -385,6 +385,14 @@
     page?.classList.toggle("chat-open", show);
     if (empty) empty.hidden = show;
     if (thread) thread.hidden = !show;
+    const details = page?.querySelector(".glass-chat-details");
+    if (details) {
+      details.querySelector("[data-glass-chat-name]").textContent = show ? targetName : "未选择会话";
+      details.querySelector("[data-glass-chat-note]").textContent = show
+        ? (targetGroup ? "群聊 · 成员之间实时同步" : "私信 · 互相关注")
+        : "从左侧选择一位好友或一个群聊。";
+      details.querySelector("[data-glass-chat-info]").hidden = !show;
+    }
   }
 
   function stopChatSync() {
@@ -674,8 +682,9 @@
     const oldIds = new Set(renderedMessages.map(message => String(message.id)));
     renderedMessages = messages;
     const wasRendered = hasRenderedMessages;
-    const markup = messages.map(message => {
+    const markup = messages.map((message,index) => {
       const own = message.sender_id === window.blogAuth.user?.id;
+      const tail = messages[index+1]?.sender_id !== message.sender_id ? " glass-bubble-tail" : "";
       const revoked = Boolean(message.revoked_at);
       const content = String(message.content || "").trim();
       const quote = quoteMarkup(message);
@@ -695,15 +704,15 @@
         const avatarStyle = senderAvatar ? ` style="background-image:url(&quot;${escapeText(senderAvatar)}&quot;)"` : "";
         const time = new Date(message.created_at).toLocaleString("zh-CN", { hour12: false });
         const media = revoked ? "" : renderMessageMedia(message.media_path, imageUrls.get(message.media_path), "群聊媒体");
-        if (own) return `<article class="dm-message own group-message${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}">${bodyContent}${media}<time>${escapeText(time)}</time>${quoteAction}${revokeAction}</article>`;
+        if (own) return `<article class="dm-message own group-message${tail}${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}">${bodyContent}${media}<time>${escapeText(time)}</time>${quoteAction}${revokeAction}</article>`;
         return `<article class="group-message-row">
           <button type="button" class="group-message-avatar ${senderAvatar ? "has-image" : ""}" data-user-profile="${escapeText(message.sender_id)}" aria-label="查看 ${escapeText(senderName)} 的资料"${avatarStyle}>${escapeText(senderName[0]?.toUpperCase() || "U")}</button>
-          <div class="dm-message other group-message${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}"><button type="button" class="group-message-sender" data-user-profile="${escapeText(message.sender_id)}">${escapeText(senderName)} <small>UID ${escapeText(message.sender_uid || "—")}</small></button>${bodyContent}${media}<time>${escapeText(time)}</time>${quoteAction}${revokeAction}</div>
+          <div class="dm-message other group-message${tail}${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}"><button type="button" class="group-message-sender" data-user-profile="${escapeText(message.sender_id)}">${escapeText(senderName)} <small>UID ${escapeText(message.sender_uid || "—")}</small></button>${bodyContent}${media}<time>${escapeText(time)}</time>${quoteAction}${revokeAction}</div>
         </article>`;
       }
       const imageUrl = message.image_path ? imageUrls.get(message.image_path) : "";
       const image = revoked ? "" : renderMessageMedia(message.image_path, imageUrl, "私信媒体");
-      return `<article class="dm-message ${own ? "own" : "other"}${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}">${bodyContent}${image}<time>${new Date(message.created_at).toLocaleString("zh-CN", { hour12: false })}</time>${quoteAction}${revokeAction}</article>`;
+      return `<article class="dm-message ${own ? "own" : "other"}${tail}${revoked ? " is-revoked" : ""}" data-message-id="${escapeText(String(message.id))}">${bodyContent}${image}<time>${new Date(message.created_at).toLocaleString("zh-CN", { hour12: false })}</time>${quoteAction}${revokeAction}</article>`;
     });
     // Reconcile by message ID. Unchanged media, focus and text selection stay
     // mounted when Realtime/polling adds another message or updates a quote.
@@ -1093,6 +1102,20 @@
     });
     $("#messageBackBtn")?.addEventListener("click", closeChat);
     $("#messageInfoBtn")?.addEventListener("click", openGroupInfo);
+    $("#messages [data-glass-chat-info]")?.addEventListener("click", () => {
+      if (targetGroup) openGroupInfo();
+      else if (targetUser) openPublicProfile(targetUser);
+    });
+    $("#messages .glass-message-prompts")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-glass-message-prompt]");
+      const input = $("#messageForm textarea");
+      if (!button || !input || !isChatVisible()) return;
+      const text = button.dataset.glassMessagePrompt;
+      if (input.value.length + text.length + 1 > input.maxLength) return;
+      input.value += (input.value && !/\s$/.test(input.value) ? " " : "") + text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
     $("#createGroupChatBtn")?.addEventListener("click", openCreateGroupDialog);
     $("#createGroupChatForm")?.addEventListener("submit", submitCreateGroup);
     $("#groupChatInfoForm")?.addEventListener("submit", saveGroupInfo);

@@ -113,7 +113,12 @@ function filtered(){return posts.filter(p=>filter==="全部"||p.type===filter||p
 function render(){
  syncBlogMeta();
  const list=filtered(),totalPages=Math.ceil(list.length/perPage);page=Math.max(1,Math.min(page,totalPages||1));const start=(page-1)*perPage;
- $("#postList").innerHTML=list.slice(start,start+perPage).map(p=>`<article class="post-item" data-id="${p.id}" tabindex="0"><div class="post-top"><span class="type">${esc(p.type)}</span><span>·</span><span>${esc(p.read)}</span></div><h2><a href="${esc(window.blogContentLinks.article(p))}">${esc(p.title)}</a></h2><p>${esc(p.desc)}</p><div class="post-bottom"><div class="tags">${(p.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div><time datetime="${esc(postTimeAttribute(p.date))}" title="北京时间">${esc(formatPostTime(p.date))}</time></div></article>`).join("")||`<article class="empty-post"><span>✦</span><h2>新的内容正在整理中</h2><p>这里不再展示模板示例文章。你可以先去<a href="https://xsf.indevs.in/" target="_blank" rel="noopener">旧博客</a>看看以前的记录。</p></article>`;
+ $("#postList").innerHTML=list.slice(start,start+perPage).map((p,i)=>{
+  const topic=[p.type,...(p.tags||[])].join(" ");
+  const tone=/bug|修复/i.test(topic)?"rose":/更新/.test(topic)?"amber":/作文|随笔/.test(topic)?"violet":/学习|笔记/.test(topic)?"mint":["blue","amber","violet","mint","rose"][i%5];
+  const href=esc(window.blogContentLinks.article(p));
+  return `<article class="post-item glass-tile" data-glass-tone="${tone}" data-id="${p.id}" tabindex="0"><div class="glass-tile-top"><span class="glass-tile-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-pen"/></svg></span><a class="glass-tile-open" href="${href}" aria-label="打开文章：${esc(p.title)}">⋯</a></div><div class="post-top"><span class="type glass-chip">${esc(p.type)}</span><span>·</span><span>${esc(p.read)}</span></div><h2><a href="${href}">${esc(p.title)}</a></h2><p>${esc(p.desc)}</p><div class="post-bottom"><div class="tags">${(p.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div><time datetime="${esc(postTimeAttribute(p.date))}" title="北京时间">${esc(formatPostTime(p.date))}</time></div></article>`;
+ }).join("")||`<article class="empty-post"><span>✦</span><h2>新的内容正在整理中</h2><p>这里不再展示模板示例文章。你可以先去<a href="https://xsf.indevs.in/" target="_blank" rel="noopener">旧博客</a>看看以前的记录。</p></article>`;
  renderPagination(list.length);
  gridAnimate();
 }

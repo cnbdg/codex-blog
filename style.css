@@ -921,6 +921,11 @@ dialog[open]{transform-origin:center;animation:dialogPolishIn .28s var(--ease-ou
     min-height:68px;
     padding-inline:18px;
   }
+  body.desktop-utility-page .messages-page { padding-top:16px; }
+  body.desktop-utility-page .messages-page > .messages-shell {
+    border-top:1px solid var(--line);
+    border-radius:22px;
+  }
   body.desktop-utility-page .message-friend-list {
     flex:1;
     min-height:0;
@@ -1384,6 +1389,11 @@ body.has-wallpaper{
     background:transparent;
   }
   .messages-page .messages-inbox-head,.messages-page .message-inbox-tabs{flex:none}
+  .messages-page:not(.chat-open) > .messages-shell{
+    margin-block-start:var(--mobile-edge);
+    border-top:1px solid var(--ui-border);
+    border-radius:var(--ui-radius);
+  }
   .messages-page .message-friend-list,.messages-page .message-group-list{flex:0 1 auto}
   .messages-page .message-inbox-tabs{background:var(--ui-panel-soft)}
   .messages-page.chat-open .messages-shell{
@@ -1519,6 +1529,10 @@ body.has-wallpaper{
 .pagination-summary b{color:var(--text);font-size:11px}
 body.has-wallpaper .blog-pagination{background:color-mix(in srgb,var(--surface) var(--panel-opacity),transparent);backdrop-filter:blur(15px) saturate(1.08)}
 
+.messages-inbox-head{column-gap:8px}
+.messages-inbox-head>div{flex:1;min-width:0}
+.messages-inbox-head>.messages-inbox-new-btn{width:auto;height:30px;min-height:30px;margin-left:auto;padding:0 11px;border:1px solid var(--line);border-radius:10px!important;background:var(--surface);color:var(--text);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;flex-shrink:0}
+
 @media(max-width:520px){
   .post-bottom time{width:100%;margin:5px 0 0}
   .blog-pagination{flex-direction:column;gap:8px;margin:12px var(--mobile-edge,12px) 0;padding:10px;border-radius:var(--ui-radius,18px)}
@@ -1590,3 +1604,8 @@ body.has-wallpaper .blog-pagination{background:color-mix(in srgb,var(--surface) 
 .dm-message .message-reply-action + .message-revoke-action{top:6px;right:46px}
 @media(hover:none){.message-revoke-action{position:static;display:block;width:max-content;margin:6px 0 0;padding:5px 10px;opacity:1;visibility:visible;pointer-events:auto;transform:none}}
 @media(max-width:1023px){.message-revoke-action{position:static;display:block;width:max-content;margin:6px 0 0;padding:5px 10px;opacity:1;visibility:visible;pointer-events:auto;transform:none}}
+
+@media (max-width:1023px){
+  #desktopContext{display:none!important}
+  footer{display:none!important}
+}

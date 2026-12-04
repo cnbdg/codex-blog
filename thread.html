@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="在 cnbdg 的社区阅读内容，参与友善讨论。"><meta name="author" content="cnbdg"><meta property="og:title" content="社区帖子"><meta property="og:description" content="在 cnbdg 的社区阅读内容，参与友善讨论。"><meta property="og:type" content="article"><meta name="theme-color" content="#f4f7fa"><meta name="color-scheme" content="light dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>社区帖子 · cnbdg的博客</title>
-  <link rel="stylesheet" href="./style.min.css?v=ddd2aef5bb5a"><link rel="canonical" href="https://cnbdg.co/thread.html"><meta property="og:url" content="https://cnbdg.co/thread.html"><meta name="twitter:card" content="summary"></head>
+  <link rel="stylesheet" href="./style.min.css?v=24a2f5cf034c"><link rel="canonical" href="https://cnbdg.co/thread.html"><meta property="og:url" content="https://cnbdg.co/thread.html"><meta name="twitter:card" content="summary"></head>
 <body data-reader-kind="thread" class="reader-page"><a class="reader-skip" href="#readerMount">跳到正文</a>
   <header class="reader-topbar"><a class="reader-brand" href="./index.html#home"><span>C</span><strong>cnbdg<span>的博客</span></strong></a><nav aria-label="阅读页导航"><a href="./index.html#forum">社区</a><button type="button" data-reader-theme="" aria-label="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14a8 8 0 0 1-10-10 8.2 8.2 0 1 0 10 10Z" /></svg></button><button type="button" data-reader-account="">登录 / 我的</button></nav></header>
   <div class="reader-progress" aria-hidden="true"><i id="readerProgress"></i></div>
@@ -52,9 +52,20 @@
     </div>
   </header>
 
+  <nav class="glass-desktop-dock glass-card" aria-label="桌面快捷导航">
+    <a href="#home" data-page="home" aria-label="首页" title="首页"><svg class="ui-icon" aria-hidden="true"><use href="#icon-home" /></svg></a>
+    <a href="#forum" data-page="forum" aria-label="社区" title="社区"><svg class="ui-icon" aria-hidden="true"><use href="#icon-community" /></svg></a>
+    <a href="#messages" data-page="messages" aria-label="私信" title="私信"><svg class="ui-icon" aria-hidden="true"><use href="#icon-message" /></svg></a>
+    <a href="#notifications" data-page="notifications" aria-label="通知" title="通知"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bell" /></svg></a>
+    <a href="#profile" data-page="profile" aria-label="我的" title="我的"><svg class="ui-icon" aria-hidden="true"><use href="#icon-user" /></svg></a>
+    <a href="#projects" data-page="projects" aria-label="站点" title="站点"><svg class="ui-icon" aria-hidden="true"><use href="#icon-grid" /></svg></a>
+    <a href="#about" data-page="about" aria-label="关于" title="关于"><svg class="ui-icon" aria-hidden="true"><use href="#icon-info" /></svg></a>
+    <a href="#friends" data-page="friends" aria-label="链接" title="链接"><svg class="ui-icon" aria-hidden="true"><use href="#icon-link" /></svg></a>
+  </nav>
+
   <main aria-hidden="true" id="app">
     <section id="home" class="page active">
-      <div class="page-title social-hero"><div class="hero-copy"><p class="hello"><span></span> CNBDG FRIENDS</p><h1>让每一次相遇<br>都值得被记住</h1><p>分享生活、认识同好，在一个真诚、友善的社区里找到愿意认真交流的人。</p><div class="social-hero-actions"><button type="button" class="primary-btn" data-page="forum">进入社区 <span aria-hidden="true">→</span></button><button type="button" class="secondary-btn" data-page="profile">完善个人资料</button></div></div><div class="hero-visual" aria-hidden="true"><span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span><i class="hero-node node-one">C</i><i class="hero-node node-two">Hi</i><i class="hero-node node-three">✦</i><b></b></div></div>
+      <div class="page-title social-hero glass-card"><div class="hero-copy"><p class="hello"><span></span> CNBDG FRIENDS</p><h1>让每一次相遇<br>都值得被记住</h1><p>分享生活、认识同好，在一个真诚、友善的社区里找到愿意认真交流的人。</p><div class="social-hero-actions"><button type="button" class="primary-btn" data-page="forum">进入社区 <span aria-hidden="true">→</span></button><button type="button" class="secondary-btn" data-page="profile">完善个人资料</button></div></div><div class="hero-visual glass-hero-tiles" aria-hidden="true"><span class="glass-tile" data-glass-tone="violet"><i>✦</i><small>日常碎片</small><strong>记录生活</strong></span><span class="glass-tile" data-glass-tone="mint"><i>↗</i><small>兴趣相遇</small><strong>发现同好</strong></span><span class="glass-tile" data-glass-tone="amber"><i>♡</i><small>开放社区</small><strong>认真交流</strong></span></div></div>
       <section class="friendship-card"><div><small>MAKE CONNECTIONS</small><h2>友善、真诚、慢慢认识</h2><p>发布你的想法，回复别人的故事。互相关注后，还可以开启只有你们看得见的私聊。</p></div><div class="friendship-points"><span>① 发现同好</span><span>② 互相关注</span><span>③ 开始私聊</span></div></section>
       <div class="layout">
         <div>
@@ -175,19 +186,12 @@
     </section>
 
     <section id="messages" class="page standalone-page messages-page" tabindex="-1">
-      <header class="standalone-page-header messages-page-header">
-        <div>
-          <small class="standalone-eyebrow">MESSAGES</small>
-          <h1>消息</h1>
-          <p>与好友私聊，或在群组中实时交流。</p>
-        </div>
-        <button id="createGroupChatBtn" type="button" class="secondary-btn">＋ 新建群聊</button>
-      </header>
       <div class="messages-shell">
         <aside id="messagesInbox" class="messages-inbox" aria-label="聊天列表">
           <div class="messages-inbox-head">
             <div><strong>聊天</strong><small>私信与群组</small></div>
             <button id="refreshMessageFriendsBtn" type="button" aria-label="刷新聊天列表">↻</button>
+            <button id="createGroupChatBtn" type="button" class="secondary-btn messages-inbox-new-btn" aria-label="新建群聊">＋ 新建群聊</button>
           </div>
           <div class="message-inbox-tabs" role="tablist" aria-label="消息类型"><button type="button" class="active" role="tab" aria-selected="true" data-message-inbox-tab="direct">私信</button><button type="button" role="tab" aria-selected="false" data-message-inbox-tab="groups">群聊 <span id="groupUnreadCount" hidden></span></button></div>
           <div id="messageFriendList" class="message-friend-list" aria-live="polite"></div>
@@ -213,12 +217,19 @@
             <form id="messageForm" class="dm-composer message-composer">
               <div id="messageImagePreview" class="message-image-preview" aria-live="polite" hidden><div id="messageMediaPreviewVisual" class="message-media-preview-visual"></div><span id="messageImagePreviewName"></span><button id="removeMessageImageBtn" type="button" aria-label="移除待发送媒体">×</button></div>
               <div id="messageReplyPreview" class="message-reply-preview" aria-live="polite" hidden><span class="message-reply-quote">❝</span><div><strong id="messageReplyPreviewName"></strong><span id="messageReplyPreviewText"></span></div><button id="removeMessageReplyBtn" type="button" aria-label="取消引用">×</button></div>
+              <div class="glass-message-prompts" aria-label="快捷短语"><button type="button" data-glass-message-prompt="你好呀！">你好呀</button><button type="button" data-glass-message-prompt="收到，谢谢！">收到，谢谢</button><button type="button" data-glass-message-prompt="我们稍后再聊。">稍后再聊</button></div>
               <textarea name="content" maxlength="2000" aria-label="私信内容" placeholder="输入消息，按 Enter 发送…"></textarea>
               <div class="message-writing-status"><small id="messageDraftStatus" title="仅在当前浏览器标签页临时保存文字，退出登录后清除；媒体和引用需重新选择。" hidden>文字草稿已暂存</small><small id="messageCharacterCount">0 / 2000</small></div>
               <div class="dm-composer-foot"><label class="message-image-picker" title="添加图片或 GIF（≤10MB）、视频（≤30MB）"><input id="messageImageInput" name="media" type="file" aria-label="选择图片或 GIF（不超过 10MB）、视频（不超过 30MB）" accept="image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/quicktime"><span aria-hidden="true">▧</span><em>媒体</em></label><small id="messageComposerHint">Enter 发送 · Shift + Enter 换行</small><button type="submit" data-send-message="" aria-label="发送消息">➤</button></div>
             </form>
           </div>
         </section>
+        <aside class="glass-chat-details glass-card" aria-label="会话资料">
+          <header><span class="glass-tile-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-user" /></svg></span><small>会话资料</small><strong data-glass-chat-name="">未选择会话</strong></header>
+          <p data-glass-chat-note="">从左侧选择一位好友或一个群聊。</p>
+          <button type="button" class="secondary-btn" data-glass-chat-info="" hidden>查看资料</button>
+          <p class="glass-chat-privacy">只有会话成员能够查看消息。</p>
+        </aside>
       </div>
     </section>
 
@@ -337,4 +348,4 @@
       <aside class="owner-maintenance"><small>SYSTEM MAINTENANCE</small><h3>治理系统维护</h3><p class="owner-maintenance-lead">查看社区风险概况，并进入完整治理工作台。</p><div id="ownerHealthSummary" class="owner-health-summary"><p>打开面板后会读取治理系统状态。</p></div><button id="ownerOpenModerationBtn" type="button" class="secondary-btn">打开治理中心</button><button id="governanceCleanupBtn" type="button" class="secondary-btn">清理过期限制</button><p>清理只关闭已经到期的限制，不删除处罚记录、举报或操作日志。</p></aside>
     </form>
   </dialog>
-  <div id="navBackdrop" aria-hidden="true"></div><div id="toast" role="status"></div><script src="./vendor/supabase.js?v=67bced484907"></script><script src="./app.min.js?v=a0d66edddff9"></script><noscript><p class="reader-noscript">请启用 JavaScript 以读取最新公开内容和讨论。</p></noscript></body></html>
+  <div id="navBackdrop" aria-hidden="true"></div><div id="toast" role="status"></div><script src="./vendor/supabase.js?v=67bced484907"></script><script src="./app.min.js?v=e12a35b1b422"></script><noscript><p class="reader-noscript">请启用 JavaScript 以读取最新公开内容和讨论。</p></noscript></body></html>

@@ -38,7 +38,7 @@
     const update = () => {
       if (navigationId !== state.navigationId || state.page !== page) return;
       document.querySelectorAll(".page").forEach(node => node.classList.toggle("active", node.id === page));
-      document.querySelectorAll("#mainNav [data-page]").forEach(node => {
+      document.querySelectorAll("#mainNav [data-page], .glass-desktop-dock [data-page]").forEach(node => {
         const active = node.dataset.page === page;
         node.classList.toggle("active", active);
         if (active) node.setAttribute("aria-current", "page");
