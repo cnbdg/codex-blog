@@ -636,7 +636,7 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
 }
 @media (min-width: 1280px) {
   body:not([data-reader-kind]) { --x-page-pad: clamp(72px,6vw,100px); }
-  body .topbar #mainNav > a:not([data-page="home"],[data-page="forum"],[data-page="messages"],[data-page="notifications"]) { display: none; }
+  body .topbar #mainNav > a:not([data-page="home"],[data-page="forum"],[data-page="messages"],[data-page="notifications"],.nav-reader-link) { display: none; }
   body:not([data-reader-kind]) .glass-desktop-dock {
     position: fixed; z-index: 19; inset: 94px auto auto 12px; width: 48px;
     display: grid; gap: 3px; justify-items: center; padding: 7px 0; border-radius: var(--radius-chip);

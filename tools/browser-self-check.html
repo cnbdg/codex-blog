@@ -75,6 +75,23 @@
           assert(baseChecks.markdownMath, `Markdown 数学公式渲染未通过测试：${renderedMathMarkdown}`);
           assert(baseChecks.mediaInputs, "社区或聊天媒体选择器没有接受 GIF/视频");
           assert(baseChecks.unifiedIcons, "主导航图标没有统一");
+          const readerLink = d.querySelector("#mainNav > .nav-reader-link");
+          assert(readerLink?.href === "https://read.cnbdg.co/" && readerLink.target === "_blank"
+            && readerLink.relList.contains("noopener") && readerLink.relList.contains("noreferrer"), "阅读入口不是安全的外链");
+          assert(readerLink.previousElementSibling?.dataset.page === "messages" && readerLink.getAttribute("aria-label") === "阅读"
+            && !readerLink.hasAttribute("data-page") && !readerLink.hasAttribute("aria-current") && readerLink.tabIndex === 0, "阅读入口不在私信之后，或参与站内路由");
+          assert(readerLink.querySelector("use")?.getAttribute("href") === "#icon-book" && d.querySelector("symbol#icon-book path"), "阅读入口缺少书本图标");
+          assert(!d.querySelector('.glass-desktop-dock a[href^="https://read.cnbdg.co"], #mobileDock a[href^="https://read.cnbdg.co"]'), "阅读入口不应占用底栏");
+          if (mode === "desktop") {
+            const nav = readerLink.parentElement;
+            const visible = [...nav.querySelectorAll(":scope > a")].filter(link => link.getBoundingClientRect().width);
+            const logo = d.querySelector(".topbar .logo").getBoundingClientRect();
+            const actions = d.querySelector(".topbar .actions").getBoundingClientRect();
+            const bounds = nav.getBoundingClientRect();
+            assert(visible.length === 5 && visible.at(-1) === readerLink && logo.right <= bounds.left
+              && bounds.right <= actions.left && nav.scrollWidth <= nav.clientWidth + 1, "桌面阅读入口未显示或挤压了顶部导航");
+          }
+          baseChecks.readerNav = true;
           assert(baseChecks.noGoogleFontDependency, "页面仍依赖 Google Fonts");
           assert(baseChecks.motionEnabled !== baseChecks.motionReduced, "动效偏好状态没有正确初始化");
           assert(baseChecks.motionPlatform === (mode === "mobile" ? "ios" : "macos") && baseChecks.motionPlatformClass, "电脑与手机动效平台没有正确隔离");
@@ -584,6 +601,7 @@
           };
           assert(mobileDrawer.open && mobileDrawer.bodyOpen && mobileDrawer.interactive, "手机侧栏无法正常交互");
           assert(mobileDrawer.wallpaperEntry, "手机侧栏缺少壁纸入口");
+          assert(drawer.contains(readerLink) && readerLink.getBoundingClientRect().height >= 44, "手机侧栏未提供可点按的阅读入口");
           w.blogUI.navigate("about", { history: false, animate: false });
           await wait(20);
           mobileDrawer.programmaticClose = !drawer.classList.contains("open")
