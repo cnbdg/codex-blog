@@ -30,6 +30,7 @@
   }
 
   function selectedUrl() {
+    if (choice === "none") return "";
     if (choice === "auto") return safeUrl(automaticUrl());
     if (choice === "custom") return safeUrl(customUrl);
     return safeUrl(choice) || safeUrl(automaticUrl());
@@ -63,12 +64,14 @@
     document.body.dataset.wallpaperMode = choice;
     const status = $("#wallpaperStatus");
     if (status) {
-      status.textContent = choice === "auto"
+      status.textContent = choice === "none"
+        ? "当前：无壁纸"
+        : choice === "auto"
         ? `当前：跟随${mobileQuery.matches ? "手机" : "桌面"}默认`
         : choice === "custom" ? "当前：自定义壁纸" : "当前：精选壁纸";
     }
     renderActiveState();
-    if (showMessage) window.toast?.("壁纸已更换");
+    if (showMessage) window.toast?.(choice === "none" ? "已切换为无壁纸" : "壁纸已更换");
   }
 
   function makeCard(item, group) {
@@ -93,12 +96,17 @@
 
   function renderGrid() {
     const grid = $("#wallpaperGrid");
+    const none = document.createElement("button");
+    none.type = "button";
+    none.className = "wallpaper-card auto-card";
+    none.dataset.wallpaperUrl = "none";
+    none.innerHTML = `<svg class="ui-icon auto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/></svg><span>无壁纸</span>`;
     const auto = document.createElement("button");
     auto.type = "button";
     auto.className = "wallpaper-card auto-card";
     auto.dataset.wallpaperUrl = "auto";
     auto.innerHTML = `<span class="auto-icon">◐</span><span>跟随设备</span><small>自动</small>`;
-    grid.replaceChildren(auto);
+    grid.replaceChildren(none, auto);
     for (const item of config.desktop || []) grid.append(makeCard(item, "desktop"));
     for (const item of config.mobile || []) grid.append(makeCard(item, "mobile"));
     renderActiveState();
@@ -106,7 +114,9 @@
 
   function renderActiveState() {
     document.querySelectorAll("[data-wallpaper-url]").forEach(button => {
-      button.classList.toggle("active", button.dataset.wallpaperUrl === choice);
+      const selected = button.dataset.wallpaperUrl === choice;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
     });
   }
 

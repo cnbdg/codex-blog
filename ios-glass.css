@@ -904,6 +904,29 @@ body #toTop.is-scroll-complete { color: #fff; background: var(--accent-blue); bo
   background-size: 173px 158px, 211px 139px, 299px 181px;
 }
 .starmode > .starfield { opacity: .58; }
+/* The wallpaper already isolates the body. Keep all three effects below content. */
+body.starmode.has-wallpaper::before { z-index: -3; }
+body.starmode.has-wallpaper::after {
+  z-index: -2;
+  background: linear-gradient(140deg, rgba(14,26,64,.52), rgba(34,21,76,.52));
+}
+body.starmode.has-wallpaper > .starfield {
+  opacity: .8;
+  background-image:
+    radial-gradient(1.35px 1.35px at 14px 43px, rgba(255,255,255,.92) 78%, transparent),
+    radial-gradient(1.2px 1.2px at 74px 31px, rgba(213,234,255,.9) 80%, transparent),
+    radial-gradient(1.5px 1.5px at 88px 109px, rgba(240,232,255,.94) 75%, transparent);
+}
+#wallpaperGrid [data-wallpaper-url="none"] {
+  background: radial-gradient(ellipse at 18% 0%, var(--glass-fog-blue), transparent 58%),
+    radial-gradient(ellipse at 92% 70%, var(--glass-fog-warm), transparent 55%), var(--glass-canvas);
+}
+#wallpaperGrid [data-wallpaper-url="none"] > .auto-icon {
+  width: clamp(20px, 4vw, 30px);
+  height: clamp(20px, 4vw, 30px);
+  margin-bottom: 8px;
+  color: var(--glass-ink);
+}
 body.starmode :is(#home .post-item,#forum .thread-card,.glass-hero-tiles > .glass-tile) { --tile-tint: rgba(126,84,219,.21); }
 body.dark.starmode :is(.desktop-context-card,.social-hero,.forum-hero) { --glass-bg: rgba(141,96,226,.13); }
 .logo-confetti { position: fixed; z-index: 110; pointer-events: none; }
