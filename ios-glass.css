@@ -1141,6 +1141,14 @@ body #profile .profile-page-guest-card { padding: clamp(18px, 4vw, 40px) var(--p
 #profile .profile-page-handle { margin-top: 6px; color: var(--profile-ink-muted); overflow-wrap: anywhere; }
 #profile .profile-page-title { margin-top: 4px; color: var(--profile-ink-muted); overflow-wrap: anywhere; }
 #profilePageEdit { flex: none; align-self: center; min-height: 32px; height: 32px; padding: 0 14px; font-size: 12px; }
+#profilePageBackToMine, #profilePageState a, .profile-actions .profile-home-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding-inline: 12px; text-decoration: none; font-size: 12px;
+}
+#profilePageBackToMine { flex: none; align-self: center; }
+#profile #profilePageState { padding: clamp(18px, 4vw, 40px); }
+#profilePageState h1 { margin: 0; font-size: clamp(19px, 3vw, 25px); }
+#profilePageState p { margin: 8px 0 15px; color: var(--profile-ink-muted); }
 
 #profile .profile-page-stats {
   display: grid;
@@ -1273,7 +1281,7 @@ body #profile :is(.profile-page-panel,.profile-page-side-card) {
   #profile .profile-page-identity { flex-wrap: wrap; row-gap: 5px; }
   #profile .profile-page-name-row h1 { font-size: 23px; }
   #profile .profile-page-identity-copy { flex-basis: calc(100% - 88px); padding-top: 10px; }
-  #profilePageEdit { margin-inline-start: auto; min-height: 44px; }
+  #profilePageEdit, #profilePageBackToMine { margin-inline-start: auto; min-height: 44px; }
   #profile .profile-page-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 9px; }
   #profile .profile-page-stats > div:nth-child(odd) { border-inline-start: none; }
   #profile .profile-page-stats > div:nth-child(n+3) { border-top: 1px solid var(--line); padding-top: 9px; }

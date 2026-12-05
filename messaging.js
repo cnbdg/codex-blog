@@ -482,6 +482,9 @@
 
     const ownProfile = window.blogAuth?.user?.id === publicProfile.id;
     const announcement = String(publicProfile.announcement ?? "").trim();
+    const profileUrl = new URL("index.html", window.blogContentLinks.rootUrl());
+    profileUrl.searchParams.set("member", publicProfile.id);
+    profileUrl.hash = "profile";
     const name = publicProfile.username || "社区用户";
     const title = publicProfile.display_title || (publicProfile.is_admin ? "站长" : "社区成员");
     const avatarUrl = safeAvatarUrl(publicProfile.avatar_url);
@@ -502,10 +505,11 @@
       </div>
       <section class="public-profile-announcement">
         <h3>公告</h3>
-        <p class="profile-announcement-copy${announcement ? "" : " is-empty"}">${escapeText(announcement || (ownProfile ? "还没写公告，去设置里写一句" : "这个人很懒，什么都没写。"))}</p>
+        <p class="profile-announcement-copy${announcement ? "" : " is-empty"}">${escapeText(announcement || (ownProfile ? "还没写公告，去设置里写一句" : "暂未发布个人公告。"))}</p>
       </section>
       <p class="profile-privacy-note">这里仅展示公开社区资料，不会显示邮箱等隐私信息。</p>
       <div class="profile-actions">
+        <a class="secondary-btn profile-home-link" href="${escapeText(profileUrl.href)}">查看主页</a>
         ${ownProfile
           ? `<button type="button" class="profile-edit-button" data-open-own-profile>编辑我的资料</button>`
           : `<button type="button" class="follow-button profile-follow ${state?.following ? "following" : ""}" data-follow-user="${escapeText(publicProfile.id)}">${state?.following ? (state?.mutual ? "互相关注" : "已关注") : "＋ 关注"}</button>

@@ -10,6 +10,7 @@
   const sortLabels = { activity: "按最新互动排序", newest: "按发布时间排序", hot: "按近期热度排序", featured: "只显示精品帖子" };
   let threads = [];
   let profileThreadsLoaded = false;
+  let profileTimeline = null;
   let profileBookmarks = { userId: null, request: 0, ids: null };
   let currentThread = null;
   let currentReplies = [];
@@ -234,6 +235,7 @@
       return;
     }
     threads = result.rows;
+    profileTimeline = null;
     profileThreadsLoaded = true;
     window.dispatchEvent(new Event("blog-profile-feed-change"));
     feed.upgraded = result.upgraded !== false;
@@ -756,14 +758,29 @@
 
   document.addEventListener("DOMContentLoaded", init, { once: true });
   window.openForumThreadById = openThreadById;
-  // The profile consumes the data the community already loaded, not a second query.
-  window.getForumProfileFeed = () => {
-    const userId = window.blogAuth?.user?.id;
-    const ownThreads = profileThreadsLoaded && userId ? threads.filter(row => row.author_id === userId) : null;
-    const byId = new Map(threads.map(row => [Number(row.id), row]));
-    const bookmarks = userId && profileBookmarks.userId === userId && profileBookmarks.ids
-      ? profileBookmarks.ids.map(id => byId.get(id) || { id })
-      : null;
-    return { ownThreads, bookmarks };
+  window.loadForumProfileFeed = async targetId => {
+    if (!targetId || profileTimeline?.id === targetId) return;
+    const request = { id: targetId, rows: null, pending: true };
+    profileTimeline = request;
+    try {
+      const result = await window.blogAuth?.listForumThreads?.({ authorId: targetId });
+      if (profileTimeline !== request) return;
+      if (!result?.error && Array.isArray(result?.rows)) request.rows = result.rows.filter(row => row.author_id === targetId);
+    } catch {
+      // The public forum cache can still show recent posts for the same author.
+    } finally {
+      request.pending = false;
+      if (profileTimeline === request) window.dispatchEvent(new Event("blog-profile-feed-change"));
+    }
+  };
+  window.getForumProfileFeed = (targetId, viewerId = null) => {
+    const scoped = profileTimeline?.id === targetId ? profileTimeline : null;
+    const ownThreads = scoped?.rows ?? (profileThreadsLoaded && targetId ? threads.filter(row => row.author_id === targetId) : null);
+    let bookmarks = null;
+    if (targetId && targetId === viewerId && profileBookmarks.userId === viewerId && profileBookmarks.ids) {
+      const byId = new Map([...threads, ...(ownThreads || [])].map(row => [Number(row.id), row]));
+      bookmarks = profileBookmarks.ids.map(id => byId.get(id) || { id });
+    }
+    return { ownThreads, bookmarks, pending: scoped?.pending === true };
   };
 })();

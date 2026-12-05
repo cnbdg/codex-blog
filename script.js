@@ -346,7 +346,10 @@ function renderArticle(post){
  openDialogManaged($("#articleDialog"));
  renderComments();
 }
-window.blogArticles={localPosts:localUpdatePosts,render:renderArticle,profileFeed:()=>posts.slice()};
+window.blogArticles={localPosts:localUpdatePosts,render:renderArticle,profileFeed:target=>{
+ const articles=target&&(target.is_owner===true||Number(target.user_uid)===1)?posts.slice():[];
+ return {articles,logs:articles.filter(post=>post.type==="更新日志")};
+}};
 function getComments(){return JSON.parse(localStorage.getItem(`yu-comments-${currentPost.id}`)||"null")||[]}function saveComments(v){localStorage.setItem(`yu-comments-${currentPost.id}`,JSON.stringify(v))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 let commentRequest=0;

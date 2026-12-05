@@ -539,33 +539,92 @@
     form.elements.display_title.title = locked ? "该头衔由站长设置" : "";
   }
 
+  let profileTarget = null;
+  let publicProfileLookup = null;
+
+  function memberRoute() {
+    if (location.hash !== "#profile") return null;
+    const raw = new URLSearchParams(location.search).get("member");
+    if (raw === null) return null;
+    return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(raw) ? raw.toLowerCase() : false;
+  }
+
+  function setProfileTarget(target) {
+    const own = target?.own === true;
+    const changed = profileTarget?.id !== target?.id || profileTarget?.own !== target?.own;
+    profileTarget = target;
+    for (const selector of ["#profilePageEdit", "#profileTabBookmarks", "#profileTabSettings", "[data-profile-private]"]) {
+      document.querySelectorAll(selector).forEach(node => { node.hidden = !own; });
+    }
+    const returnLink = $("#profilePageBackToMine");
+    if (returnLink) returnLink.hidden = own;
+    if ($("#profilePageEmail")) $("#profilePageEmail").textContent = own ? user?.email || "" : "";
+    if (changed) {
+      $("#profilePageUser")?.querySelectorAll("[data-profile-feed]").forEach(node => node.replaceChildren());
+      selectProfileTab($("#profileTabOverview"));
+    }
+  }
+
+  function fillProfileIdentity(record, name) {
+    if ($("#profilePageName")) $("#profilePageName").textContent = name;
+    if ($("#profilePageHandle")) $("#profilePageHandle").textContent = `@${name.replace(/\s+/g, "_")}`;
+    if ($("#profilePageTitle")) $("#profilePageTitle").textContent = record?.display_title || "社区成员";
+    if ($("#profilePageUid")) $("#profilePageUid").textContent = record?.user_uid || "待分配";
+    if ($("#profilePageAdminBadge")) {
+      $("#profilePageAdminBadge").hidden = !record?.is_admin && !record?.is_owner;
+      $("#profilePageAdminBadge").textContent = record?.is_owner ? "永久站长" : "管理员";
+      $("#profilePageAdminBadge").classList.toggle("is-owner", Boolean(record?.is_owner));
+    }
+    applyAvatar($("#profilePageAvatar"), name, record?.avatar_url || "");
+  }
+
   function updateProfilePage(signedIn = Boolean(user)) {
     const guest = $("#profilePageGuest");
     const account = $("#profilePageUser");
+    const state = $("#profilePageState");
     if (!guest || !account) return;
+    const route = memberRoute();
+    if (route !== null && route !== user?.id && state) {
+      guest.hidden = true;
+      governanceRequest++;
+      if (publicProfileLookup?.id !== route) {
+        const request = { id: route, pending: Boolean(route), record: null };
+        publicProfileLookup = request;
+        if (route) getPublicProfile(route).then(record => {
+          if (record?.id === route) request.record = record;
+        }, () => {}).finally(() => {
+          request.pending = false;
+          if (publicProfileLookup === request && memberRoute() === route && user?.id !== route) updateProfilePage();
+        });
+      }
+      const { record, pending } = publicProfileLookup;
+      account.hidden = !record;
+      state.hidden = Boolean(record);
+      setProfileTarget(record ? { ...record, own: false } : null);
+      syncOwnAnnouncement();
+      if (!record) {
+        $("#profilePageStateTitle").textContent = pending ? "正在加载个人主页…" : "无法查看此主页";
+        $("#profilePageStateCopy").textContent = pending ? "正在读取公开资料。" : "这个用户不存在，或暂时无法访问。";
+        return;
+      }
+      fillProfileIdentity(record, record.username || "社区用户");
+      displayProfileAnnouncement(record.announcement, false);
+      renderProfileFeed();
+      return;
+    }
+    publicProfileLookup = null;
+    if (state) state.hidden = true;
     guest.hidden = signedIn;
     account.hidden = !signedIn;
+    const record = announcementProfileId === user?.id ? profile : null;
+    setProfileTarget(signedIn && user ? { ...record, id: user.id, own: true } : null);
     syncOwnAnnouncement();
     if (!signedIn) {
       governanceRequest++;
-      account.querySelectorAll("[data-profile-feed]").forEach(feed => feed.replaceChildren());
-      selectProfileTab($("#profileTabOverview"));
       return;
     }
 
-    const name = displayName();
-    const avatarUrl = profile?.avatar_url || "";
-    if ($("#profilePageName")) $("#profilePageName").textContent = name;
-    if ($("#profilePageHandle")) $("#profilePageHandle").textContent = `@${name.replace(/\s+/g, "_")}`;
-    if ($("#profilePageTitle")) $("#profilePageTitle").textContent = profile?.display_title || "社区成员";
-    if ($("#profilePageUid")) $("#profilePageUid").textContent = profile?.user_uid || "待分配";
-    if ($("#profilePageEmail")) $("#profilePageEmail").textContent = user?.email || "";
-    if ($("#profilePageAdminBadge")) {
-      $("#profilePageAdminBadge").hidden = !profile?.is_admin;
-      $("#profilePageAdminBadge").textContent = profile?.is_owner ? "永久站长" : "管理员";
-      $("#profilePageAdminBadge").classList.toggle("is-owner", Boolean(profile?.is_owner));
-    }
-    applyAvatar($("#profilePageAvatar"), name, avatarUrl);
+    fillProfileIdentity(record, record?.username || user?.user_metadata?.username || user?.email?.split("@")[0] || "用户");
     fillProfileForm($("#profilePageForm"));
     const writeArticle = $("#profileWriteArticle");
     const createHint = $("#profileCreateHint");
@@ -577,6 +636,13 @@
 
   const announcementLimit = 120;
   const emptyAnnouncement = "还没写公告，去设置里写一句";
+  function displayProfileAnnouncement(value, own) {
+    const text = String(value ?? "").trim();
+    const display = $("#profileAnnouncement");
+    if (!display) return;
+    display.textContent = text || (own ? emptyAnnouncement : "暂未发布个人公告。");
+    display.classList.toggle("is-empty", !text);
+  }
   function updateAnnouncementCount() {
     const form = $("#profileAnnouncementForm");
     const count = $("#profileAnnouncementCount");
@@ -589,8 +655,9 @@
     const id = user?.id || null;
     const previousAccount = announcementDraftId !== id;
     const loaded = id !== null && announcementProfileId === id;
-    const available = loaded && Object.prototype.hasOwnProperty.call(profile || {}, "announcement");
-    const value = available ? String(profile.announcement ?? "") : "";
+    const hasAnnouncement = loaded && Object.prototype.hasOwnProperty.call(profile || {}, "announcement");
+    const available = hasAnnouncement && profileTarget?.own === true;
+    const value = hasAnnouncement ? String(profile.announcement ?? "") : "";
     const textarea = form.elements.announcement;
     if (previousAccount) {
       announcementDraftId = id;
@@ -605,9 +672,7 @@
     $("#profileAnnouncementHint").textContent = available || !id
       ? "公告会显示在个人主页和公开资料卡中。"
       : loaded ? "公告功能尚未启用或暂不可用。" : "正在加载公告…";
-    const display = $("#profileAnnouncement");
-    display.textContent = value.trim() ? value : emptyAnnouncement;
-    display.classList.toggle("is-empty", !value.trim());
+    if (profileTarget?.own) displayProfileAnnouncement(value, true);
     updateAnnouncementCount();
   }
 
@@ -630,7 +695,7 @@
     const textarea = form.elements.announcement;
     const message = $("#profileAnnouncementMessage");
     const id = user?.id;
-    if (!client || !id || announcementProfileId !== id || announcementSubmission || textarea.disabled) return;
+    if (!client || !id || announcementProfileId !== id || !profileTarget?.own || announcementSubmission || textarea.disabled) return;
     const draft = textarea.value;
     if (draft.length > announcementLimit) {
       setMessage(message, "公告最多 120 字。");
@@ -676,14 +741,18 @@
   function renderProfileFeed() {
     const account = $("#profilePageUser");
     const count = $("#profileArticleCount");
-    if (!user || !account || account.hidden || !count) return;
-    const articles = window.blogArticles?.profileFeed() || [];
+    const target = profileTarget;
+    if (!target || !account || account.hidden || !count) return;
+    const { articles = [], logs = [] } = window.blogArticles?.profileFeed(target) || {};
+    if ($("#profile.active")) void window.loadForumProfileFeed?.(target.id);
+    const { ownThreads, bookmarks, pending } = window.getForumProfileFeed?.(target.id, target.own ? user?.id : null) || {};
     count.textContent = articles.length;
+    const activityCount = $("#profileActivityCount");
+    if (activityCount) activityCount.textContent = ownThreads && !pending ? logs.length + ownThreads.length : "—";
     const panel = account.querySelector('[role="tabpanel"]:not([hidden]) [data-profile-feed]');
     if (!panel) return;
     const links = window.blogContentLinks;
     const kind = panel.dataset.profileFeed;
-    const { ownThreads, bookmarks } = window.getForumProfileFeed?.() || {};
     const publication = post => ({
       title: post.title, summary: post.desc, date: post.date, category: post.type || "文章", href: links.article(post)
     });
@@ -693,14 +762,15 @@
       date: post.created_at, category: "帖子", href: links.thread(post.id)
     });
     const newest = entries => entries.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
-    const topics = (ownThreads || []).map(topic);
+    const topics = newest((ownThreads || []).map(topic));
     const allArticles = articles.map(publication);
-    const logs = (window.blogArticles?.localPosts() || []).map(publication);
+    const mixed = newest([...allArticles.slice(0, topics.length ? 5 : 6), ...topics.slice(0, allArticles.length ? 5 : 6)]).slice(0, 6);
+    const emptyRecent = pending ? "正在加载近期内容…" : "暂未发布内容。";
     const feeds = {
-      overview: { rows: newest([...allArticles, ...topics]).slice(0, 6), empty: "还没有可显示的内容。" },
-      activity: { rows: newest([...logs, ...topics]), empty: "暂时没有可显示的动态。" },
-      articles: { rows: allArticles, empty: "暂时没有可显示的文章。" },
-      threads: { rows: newest(topics), empty: ownThreads ? "社区近期列表中没有你的帖子。" : "暂时无法读取近期帖子，请稍后再看。" },
+      overview: { rows: mixed, empty: emptyRecent },
+      activity: { rows: newest([...logs.map(publication), ...topics]), empty: emptyRecent },
+      articles: { rows: allArticles, empty: "还没有发布过文章。" },
+      threads: { rows: topics, empty: pending ? "正在加载帖子…" : ownThreads ? "还没有近期帖子。" : "暂时无法读取近期帖子，请稍后再看。" },
       bookmarks: { rows: (bookmarks || []).map(topic), empty: bookmarks ? "你还没有收藏社区帖子。" : "暂时无法读取收藏，请稍后再看。" }
     };
     const { rows, empty } = feeds[kind];
@@ -749,7 +819,7 @@
   }
 
   function selectProfileTab(tab, { focus = false } = {}) {
-    if (!tab) return;
+    if (!tab || tab.hidden) return;
     const track = tab.parentElement;
     track.querySelectorAll('[role="tab"]').forEach(button => {
       const active = button === tab;
@@ -773,7 +843,7 @@
     if (!track) return;
     track.addEventListener("click", event => selectProfileTab(event.target.closest('[role="tab"]'), { focus: true }));
     track.addEventListener("keydown", event => {
-      const tabs = Array.from(track.querySelectorAll('[role="tab"]'));
+      const tabs = Array.from(track.querySelectorAll('[role="tab"]:not([hidden])'));
       const index = tabs.indexOf(event.target);
       if (index < 0) return;
       const targets = { ArrowRight: tabs[(index + 1) % tabs.length], ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length], Home: tabs[0], End: tabs[tabs.length - 1] };
@@ -792,6 +862,10 @@
     const count = $("#postStat");
     if (count) new MutationObserver(renderProfileFeed).observe(count, { childList: true });
     window.addEventListener("blog-profile-feed-change", renderProfileFeed);
+    const syncRoute = () => { if (location.hash === "#profile" || profileTarget?.own === false) updateProfilePage(); };
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("hashchange", syncRoute);
+    window.addEventListener("blog-page-change", syncRoute);
   }
 
   async function syncOwnGovernanceStatus() {
@@ -1449,19 +1523,18 @@
     return !error;
   }
 
-  async function listForumThreads() {
+  async function listForumThreads({ authorId } = {}) {
     if (!client) return null;
+    const read = fields => {
+      let request = client.from("forum_posts").select(fields);
+      if (authorId) request = request.eq("author_id", authorId);
+      return request.order(authorId ? "created_at" : "updated_at", { ascending: false }).limit(100);
+    };
     let upgraded = true;
-    let { data, error } = await client.from("forum_posts")
-      .select("id,title,content,topic_type,is_pinned,is_featured,view_count,likes,created_at,updated_at,author_id,profiles!forum_posts_author_id_fkey(user_uid,username,avatar_url,display_title,created_at,is_admin),forum_replies(count)")
-      .order("updated_at", { ascending: false })
-      .limit(100);
+    let { data, error } = await read("id,title,content,topic_type,is_pinned,is_featured,view_count,likes,created_at,updated_at,author_id,profiles!forum_posts_author_id_fkey(user_uid,username,avatar_url,display_title,created_at,is_admin),forum_replies(count)");
     if (error && /topic_type|is_pinned|is_featured|view_count|column.*forum_posts/i.test(error.message || "")) {
       upgraded = false;
-      ({ data, error } = await client.from("forum_posts")
-        .select("id,title,content,likes,created_at,updated_at,author_id,profiles!forum_posts_author_id_fkey(user_uid,username,avatar_url,display_title,created_at,is_admin),forum_replies(count)")
-        .order("updated_at", { ascending: false })
-        .limit(100));
+      ({ data, error } = await read("id,title,content,likes,created_at,updated_at,author_id,profiles!forum_posts_author_id_fkey(user_uid,username,avatar_url,display_title,created_at,is_admin),forum_replies(count)"));
     }
     if (error) return { error: friendlyError(error), code: error.code || "", rows: [] };
     return { rows: (data || []).map(row => ({
@@ -2049,12 +2122,16 @@
 
   async function getPublicProfile(targetUser) {
     if (!client || !targetUser) return null;
-    const { data, error } = await readProfileWithAnnouncement("id,user_uid,username,avatar_url,display_title,created_at,is_admin", targetUser);
-    if (error) {
-      notify("用户资料加载失败：" + friendlyError(error));
+    const columns = "id,user_uid,username,avatar_url,display_title,created_at,is_admin";
+    let result = await readProfileWithAnnouncement(columns + ",is_owner", targetUser);
+    if (result.error && (/\bis_owner\b/i.test(result.error.message || "") || result.error.code === "42501")) {
+      result = await readProfileWithAnnouncement(columns, targetUser);
+    }
+    if (result.error) {
+      notify("用户资料加载失败：" + friendlyError(result.error));
       return null;
     }
-    return data;
+    return result.data;
   }
 
   async function adminUpdateMember(targetUser, title, promote) {

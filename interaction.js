@@ -28,13 +28,21 @@
     if (window.blogReader?.active && window.blogReader.ready) return window.blogReader.navigate(page);
     const previous = state.page;
     const changed = previous !== page;
+    const nextUrl = new URL(location.href);
+    // Explicit navigation to "我的" always returns to self; history traversal
+    // keeps the public member URL that was originally opened.
+    const leaveMember = history && nextUrl.searchParams.has("member");
     const navigationId = changed ? ++state.navigationId : state.navigationId;
     if (changed) {
       readingPositions.set(previous, window.scrollY);
       state.page = page;
     }
     closeMenu();
-    if (history && location.hash !== `#${page}`) window.history.pushState({ page }, "", `#${page}`);
+    if (history && (location.hash !== `#${page}` || leaveMember)) {
+      nextUrl.searchParams.delete("member");
+      nextUrl.hash = page;
+      window.history.pushState({ page }, "", nextUrl);
+    }
     const update = () => {
       if (navigationId !== state.navigationId || state.page !== page) return;
       document.querySelectorAll(".page").forEach(node => node.classList.toggle("active", node.id === page));
@@ -44,7 +52,7 @@
         if (active) node.setAttribute("aria-current", "page");
         else node.removeAttribute("aria-current");
       });
-      if (changed) emit("blog-page-change", { page, previous });
+      if (changed || leaveMember) emit("blog-page-change", { page, previous });
       if (changed) window.scrollTo({ top: restoreScroll ? readingPositions.get(page) || 0 : 0, behavior: "instant" });
       if (focus) document.getElementById(page)?.focus?.({ preventScroll: true });
     };
