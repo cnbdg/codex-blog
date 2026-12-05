@@ -257,7 +257,14 @@
             openAuth() {},
             getFollowState: async () => ({ mutual: true, following: true, followedBy: true }),
             listFriends: async () => [friend, friend2],
-            listNotifications: async () => [],
+            listForumThreads: async () => ({ rows: Array.from({ length: 6 }, (_, index) => ({
+              id: 700 + index, author_id: friend.id, profiles: friend,
+              title: "头像间距自检帖子 " + index, content: "包含头像、昵称与头衔的帖子。",
+              created_at: "2026-09-07T01:02:03Z", forum_replies: [{ count: 0 }]
+            })) }),
+            listNotifications: async () => [{
+              id: 700, actor_id: friend.id, actor_username: friend.username, kind: "follow", created_at: "2026-09-07T01:02:03Z", read_at: null
+            }],
             markNotificationsRead: async () => true,
             markDirectMessagesRead: async () => true,
             subscribeNotifications(callback) { w.__selfCheckNotification = callback; return () => {}; },
@@ -287,9 +294,26 @@
             deleteGroupChatMedia: async () => true,
             getPublicProfile: async id => ({ id, username: id === viewer.id ? "站长" : "测试好友", user_uid: id === viewer.id ? 1 : 2, display_title: "社区成员", follower_count: 1, following_count: 1 })
           };
+          function measureAvatarGap(row, avatarSelector, nameSelector, label) {
+            const avatar = row?.querySelector(avatarSelector)?.getBoundingClientRect();
+            const name = row?.querySelector(nameSelector)?.getBoundingClientRect();
+            const gap = name?.left - avatar?.right;
+            assert(avatar?.width > 0 && name?.width > 0 && gap >= 12, `${label} 头像到姓名不足 12px（${gap}）`);
+            return gap;
+          }
+          w.blogUI.navigate("forum", { history: false, animate: false });
+          d.querySelector("#refreshThreadsBtn").click();
+          await until(() => d.querySelectorAll("#threadList > .thread-card").length === 6);
+          const forumAvatarGaps = [...d.querySelectorAll("#threadList > .thread-card")].map(row =>
+            measureAvatarGap(row, ".forum-avatar", ".thread-author strong", "社区卡片"));
+          w.blogUI.navigate("notifications", { history: false, animate: false });
+          await until(() => d.querySelector("#standaloneNotificationList .notification-item"));
+          measureAvatarGap(d.querySelector("#standaloneNotificationList .notification-item"), ".social-avatar", ".notification-copy strong", "通知");
+
           w.blogUI?.navigate?.("messages");
           w.dispatchEvent(new w.CustomEvent("blog-auth-change", { detail: { user: viewer } }));
-          await wait(80);
+          await until(() => d.querySelector("#messageFriendList .message-friend-item"));
+          measureAvatarGap(d.querySelector("#messageFriendList .message-friend-item"), ".social-avatar", ".message-friend-main strong", "好友列表");
           d.querySelector('[data-message-inbox-tab="groups"]')?.click();
           await wait(80);
 
@@ -315,6 +339,8 @@
             title: d.querySelector("#messageTitle")?.textContent,
             messages: d.querySelectorAll("#messageList .dm-message").length,
             senders: d.querySelectorAll(".group-message-sender").length,
+            avatarGap: measureAvatarGap(d.querySelector(".group-message-row"), ".group-message-avatar", ".group-message-sender", "群聊"),
+            forumAvatarGaps,
             infoVisible: !d.querySelector("#messageInfoBtn")?.hidden,
             gifImages: d.querySelectorAll("#messageList .dm-image-link img").length,
             videos: d.querySelectorAll("#messageList .dm-media-card video[playsinline]").length,

@@ -217,7 +217,7 @@ body.reader-page :is(a,button,input,textarea,select):focus-visible { outline: 2p
 .reader-document :is(.article-text,.reply-content) table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .reader-document :is(.article-text,.reply-content) :is(th,td) { padding: 10px 14px; border: 1px solid var(--line); min-width: 88px; }
 .reader-document .forum-thread-body > h1 { margin: 26px 0 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-size: clamp(26px, 3vw, 36px); font-weight: 750; line-height: 1.5; letter-spacing: -.025em; }
-.reader-document .thread-detail-author { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid var(--reader-border); }
+.reader-document .thread-detail-author { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 12px var(--avatar-name-gap); padding-bottom: 22px; border-bottom: 1px solid var(--reader-border); }
 .reader-document .thread-detail-author > div { min-width: 0; gap: 6px; }
 .reader-document .thread-detail-author strong { font-size: 15px; overflow-wrap: anywhere; }
 .reader-document .thread-detail-author time { font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -245,7 +245,7 @@ body.reader-page :is(a,button,input,textarea,select):focus-visible { outline: 2p
 .reader-document .comment-login-tip { padding: 16px; border-radius: 14px; background: var(--soft); font-size: 13px; line-height: 1.8; }
 .reader-document .comment-login-tip button { min-height: 44px; margin-left: 8px; }
 .reader-document .reply-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-.reader-document .comment { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--reader-border); }
+.reader-document .comment { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px var(--avatar-name-gap); padding: 22px 0; border-bottom: 1px solid var(--reader-border); }
 .reader-document .comment > div { min-width: 0; }
 .reader-document .comment .forum-avatar { width: 38px; height: 38px; }
 .reader-document .comment-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
@@ -289,7 +289,7 @@ body.reader-page.reader-ready .reader-document { animation: readerEnter .42s cub
   .reader-mobile-actions button:active { background: var(--soft); color: var(--reader-accent); }
   .reader-mobile-actions button[data-reader-comments] { background: var(--soft); color: var(--reader-accent); }
   body.reader-page #readerToolsDialog { margin: auto; }
-  .reader-document .thread-detail-author { grid-template-columns: 44px minmax(0, 1fr); }
+  .reader-document .thread-detail-author { grid-template-columns: max-content minmax(0, 1fr); }
   .reader-document .thread-detail-author .social-actions { grid-column: 2; }
   .reader-document .thread-detail-author .social-actions button { min-height: 44px; }
   .reader-document .reply-tools button, .reader-document .thread-engagement button { min-height: 44px; }
@@ -320,7 +320,7 @@ body.reader-page.reader-ready .reader-document { animation: readerEnter .42s cub
   .reader-document .thread-detail-author { align-items: flex-start; }
   .reader-document .thread-engagement { gap: 7px; }
   .reader-document .thread-view-total { flex-basis: 100%; margin: 4px 0 0; }
-  .reader-document .comment { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
+  .reader-document .comment { row-gap: 9px; }
   .reader-document .comment .forum-avatar { width: 30px; height: 30px; font-size: 10px; }
   .reader-document .is-nested { grid-template-columns: minmax(0, 1fr); }
   .reader-document .comment-heading p { flex-basis: 100%; }

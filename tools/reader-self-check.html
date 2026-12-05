@@ -93,6 +93,13 @@ async function checkReaderUi() {
   for (const parent of [701, 702]) $(`[data-toggle-replies="${parent}"]`).click();
   assert(!$('#replyList [data-replies-for="701"]').classList.contains('collapsed') && !$('#replyList [data-replies-for="702"]').classList.contains('collapsed'), 'nested replies expand through both levels');
   await wait(50);
+  for (const row of d.querySelectorAll('.thread-detail-author, #replyList .forum-reply')) {
+    const avatar = row.querySelector(':scope > .forum-avatar');
+    if (!visible(avatar)) continue; // Narrow nested replies intentionally omit avatars.
+    const name = row.querySelector(':scope > div strong');
+    const gap = name.getBoundingClientRect().left - avatar.getBoundingClientRect().right;
+    assert(gap >= 12, mode + ': reader avatar to name gap is at least 12px (actual ' + gap + ')');
+  }
   assert(w.location.pathname === '/thread.html', 'ordinary reader buttons do not navigate through body layout state');
   assert(d.querySelectorAll('#readerToc a').length === 26 && d.querySelectorAll('#readerMobileToc a').length === 26, 'desktop and mobile directories include every section plus body and discussion');
   assert([...d.querySelectorAll('#readerToc a')].every((link, index) => link.hash === d.querySelectorAll('#readerMobileToc a')[index].hash), 'both directories point to identical heading anchors');

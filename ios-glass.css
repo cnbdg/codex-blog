@@ -9,6 +9,7 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-full: 999px;
+  --avatar-name-gap: 13px;
 }
 
 /* Major surfaces share one silhouette. Glass is applied only to outer layers. */
@@ -675,11 +676,9 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-card.glass-tile {
   border: 1px solid var(--glass-border); border-radius: var(--radius-card) !important;
   background: linear-gradient(135deg,var(--tile-tint),transparent 82%), var(--glass-bg) !important;
   box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
-  grid-template-columns: 30px minmax(0,1fr); gap: 10px; min-width: 0; padding: 15px; color: var(--glass-ink);
+  /* The first track follows the rendered .forum-avatar at every breakpoint. */
+  grid-template-columns: max-content minmax(0,1fr); gap: var(--avatar-name-gap); min-width: 0; padding: 15px; color: var(--glass-ink);
   -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
-}
-#forum .thread-card.glass-tile > .social-avatar {
-  width: 30px; height: 30px; border-radius: 10px !important; margin: 0;
 }
 #forum .thread-card.glass-tile :is(.thread-card-kicker,.thread-meta,.thread-author) { flex-wrap: wrap; gap: 5px 8px; }
 #forum .thread-card.glass-tile :is(.thread-card-kicker,.thread-meta) { font-size: 10px; color: var(--glass-quiet); }
@@ -699,6 +698,12 @@ body #threadContent .forum-thread-body {
 body #threadContent .forum-thread-body :is(h1,.article-text) { color: var(--glass-reading-ink); }
 #threadContent .forum-thread-body .article-text a { color: #17437c; text-decoration: underline; }
 body.dark #threadContent .forum-thread-body .article-text a { color: #b7d5ff; }
+body:not(.reader-document) .thread-detail-author { column-gap: var(--avatar-name-gap); }
+.thread-detail-author > .forum-avatar { flex: none; }
+body:not(.reader-document) .forum-reply {
+  grid-template-columns: max-content minmax(0,1fr);
+  column-gap: var(--avatar-name-gap);
+}
 @media (max-width: 650px) {
   body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-list { grid-template-columns: minmax(0,1fr); }
 }
@@ -710,10 +715,25 @@ body.dark #threadContent .forum-thread-body .article-text a { color: #b7d5ff; }
 /* V5 messages: intentionally scoped to the page, not the floating DM dialog. */
 #messages .glass-chat-details { display: none; }
 #messages .message-friend-item, #messages .message-group-item { min-height: 58px; }
+#messages .message-friend-item { grid-template-columns: max-content minmax(0,1fr) 30px; }
+#messages .message-group-item { grid-template-columns: max-content minmax(0,1fr) auto; }
+#messages :is(.message-friend-item,.message-group-item,.group-message-row) { column-gap: var(--avatar-name-gap); }
 #messages .message-friend-item .social-avatar,
 #messages .message-group-avatar { width: 32px; height: 32px; box-shadow: 0 0 0 2px var(--tint-violet); }
 #messages .message-friend-main strong, #messages .message-group-main strong { font-size: 13px; }
 #messages .message-friend-main small, #messages .message-group-main small { font-size: 11px; color: var(--glass-quiet); }
+.notification-item { column-gap: var(--avatar-name-gap); }
+body .notifications-page .standalone-list .notification-item {
+  position: relative; grid-template-columns: max-content minmax(0,1fr) auto;
+  column-gap: var(--avatar-name-gap);
+}
+/* Keep the unread dot out of grid auto-placement, ahead of the avatar. */
+.standalone-list .notification-item.unread::before {
+  position: absolute; left: 7px; top: 50%; translate: 0 -50%;
+}
+@media (max-width: 1023px) {
+  body .notifications-page .standalone-list .notification-item { grid-template-columns: max-content minmax(0,1fr); }
+}
 #messages .messages-inbox, #messages .message-conversation { min-width: 0; min-height: 0; }
 #messages .message-list, #messages .message-thread-header, #messages .message-composer { background: transparent; }
 body.has-wallpaper #messages :is(.messages-inbox,.message-conversation,.message-thread-header,.message-composer) {
@@ -1110,7 +1130,7 @@ body #profile .profile-page-guest-card { padding: clamp(18px, 4vw, 40px) var(--p
 
 #profile .profile-page-identity {
   align-items: flex-start;
-  gap: clamp(10px, 2vw, 18px);
+  gap: 12px var(--avatar-name-gap);
   padding: 0 var(--profile-inset) 16px;
   margin: 0;
   transform: none;
