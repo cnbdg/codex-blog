@@ -357,6 +357,363 @@
     reduced.addEventListener("change", () => { if (reduced.matches) clearBurst(); });
   }
 
+  function initCollectorEggs() {
+    if (!window.addEventListener || !document.body?.classList) return;
+    const body = document.body;
+    const qs = selector => document.querySelector(selector);
+    const create = (className, tag = "span") => Object.assign(document.createElement(tag), { className });
+    const keys = ["gravity", "tod", "cat", "firefly"];
+    const labels = ["反重力", "时间旅行", "迷路的像素猫", "萤火"];
+    const storageKey = "cnbdg-eggs";
+    function readStamps() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(storageKey)) || {};
+        return Object.fromEntries(keys.filter(key => stored[key] === true).map(key => [key, true]));
+      } catch { return {}; }
+    }
+    let stamps = readStamps(), badge, glimmer;
+    function displayStamps() {
+      const count = keys.filter(key => stamps[key]).length;
+      const complete = count === keys.length;
+      if (!count) { badge?.remove(); badge = null; }
+      if (count && !badge) {
+        const reference = qs(body.dataset.readerKind ? "[data-reader-theme]" : "#notificationBtn");
+        if (reference) {
+          badge = create("egg-stamps", "button");
+          badge.type = "button";
+          badge.addEventListener("click", () => window.toast?.(badge.title));
+          reference.before(badge);
+        }
+      }
+      if (badge) {
+        const text = complete ? "你找到了所有彩蛋" : `已发现 ${count}/4 个彩蛋`;
+        badge.textContent = "★".repeat(count) + (complete ? " ✦" : "");
+        badge.title = text;
+        badge.setAttribute("aria-label", text);
+        badge.classList.toggle("is-complete", complete);
+      }
+      body.classList.toggle("egg-completed", complete);
+      if (complete && !glimmer) {
+        glimmer = create("egg-glimmer");
+        glimmer.setAttribute("aria-hidden", "true");
+        body.append(glimmer);
+      } else if (!complete) { glimmer?.remove(); glimmer = null; }
+    }
+    function stamp(key) {
+      stamps = { ...readStamps(), ...stamps };
+      if (stamps[key]) return;
+      stamps[key] = true;
+      const count = keys.filter(name => stamps[name]).length;
+      try { localStorage.setItem(storageKey, JSON.stringify(count === 4 ? { ...stamps, completed: true } : stamps)); } catch {}
+      displayStamps();
+      const text = `彩蛋 ${count}/4 · ${labels[keys.indexOf(key)]}`;
+      window.toast?.(count === 4 ? `${text} · 已解锁微光模式` : text);
+    }
+    displayStamps();
+    window.addEventListener("storage", event => {
+      if (event.key === storageKey || event.key === null) { stamps = readStamps(); displayStamps(); }
+    });
+
+    // Floating transformation is additive so card hover/entrances keep their own transforms.
+    let gravity, gravitySettleTimer = 0;
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    function stopGravity(immediate = false) {
+      if (!gravity) return;
+      const active = gravity;
+      gravity = null;
+      clearTimeout(active.timer);
+      cancelAnimationFrame(active.frame);
+      delete body.dataset.eggGravity;
+      for (const { node, animation } of active.items) {
+        animation.cancel();
+        node.style.removeProperty("--egg-avoid-x");
+        node.style.removeProperty("--egg-avoid-y");
+        if (immediate) node.classList.remove("egg-floating");
+      }
+      if (!immediate) gravitySettleTimer = setTimeout(() => {
+        for (const { node } of active.items) if (!gravity?.items.some(item => item.node === node)) node.classList.remove("egg-floating");
+      }, 240);
+    }
+    function startGravity() {
+      stamp("gravity");
+      if (reduced.matches || gravity || !Element.prototype.animate) return;
+      clearTimeout(gravitySettleTimer);
+      document.querySelectorAll(".egg-floating").forEach(node => node.classList.remove("egg-floating"));
+      const duration = 8000;
+      const nodes = [...document.querySelectorAll(".page.active :is(.glass-card,.post-item,.thread-card), #readerMain .glass-card")];
+      const items = nodes.map((node, i) => {
+        node.classList.add("egg-floating");
+        const frames = Array.from({ length: 41 }, (_, j) => {
+          const t = j / 40, strength = Math.min(1, t / .045, (1 - t) / .07);
+          const y = Math.sin((t * duration + (i % 12) * 137) * Math.PI / 1800) * 3 * strength;
+          return { transform: `translateY(${y.toFixed(2)}px)` };
+        });
+        return { node, rect: node.getBoundingClientRect(), near: false, animation: node.animate(frames, { duration, composite: "add" }) };
+      });
+      body.dataset.eggGravity = "active";
+      gravity = { items, timer: setTimeout(stopGravity, duration), frame: 0, dirty: false };
+    }
+    const invalidateGravity = () => { if (gravity) gravity.dirty = true; };
+    window.addEventListener("scroll", invalidateGravity, { passive: true });
+    window.addEventListener("resize", invalidateGravity, { passive: true });
+    let pointerX = 0, pointerY = 0;
+    function aimAway() {
+      const state = gravity;
+      if (!state) return;
+      state.frame = 0;
+      if (state.dirty) { state.items.forEach(item => { item.rect = item.node.getBoundingClientRect(); }); state.dirty = false; }
+      for (const item of state.items) {
+        const box = item.rect;
+        const edge = Math.hypot(Math.max(box.left - pointerX, pointerX - box.right, 0), Math.max(box.top - pointerY, pointerY - box.bottom, 0));
+        if (edge >= 160 || !item.node.isConnected) {
+          if (item.near) {
+            item.near = false;
+            item.node.style.removeProperty("--egg-avoid-x");
+            item.node.style.removeProperty("--egg-avoid-y");
+          }
+          continue;
+        }
+        const x = box.left + box.width / 2 - pointerX, y = box.top + box.height / 2 - pointerY;
+        const ratio = 2 * (1 - edge / 160) / Math.max(1, Math.hypot(x, y));
+        item.near = true;
+        item.node.style.setProperty("--egg-avoid-x", `${(x * ratio).toFixed(2)}px`);
+        item.node.style.setProperty("--egg-avoid-y", `${(y * ratio).toFixed(2)}px`);
+      }
+    }
+    document.addEventListener("pointermove", event => {
+      if (!gravity || !fine.matches || event.pointerType === "touch") return;
+      pointerX = event.clientX; pointerY = event.clientY;
+      if (!gravity.frame) gravity.frame = requestAnimationFrame(aimAway);
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => {
+      if (!gravity) return;
+      pointerX = pointerY = -10000;
+      if (!gravity.frame) gravity.frame = requestAnimationFrame(aimAway);
+    }, { passive: true });
+
+    let wash, todTimer, washCleanup, washFrame;
+    function timeTravel() {
+      stamp("tod");
+      const hour = new Date().getHours();
+      const tone = hour >= 5 && hour < 9 ? "morning" : hour >= 9 && hour < 17 ? "noon" : hour >= 17 && hour < 20 ? "dusk" : "night";
+      clearTimeout(todTimer);
+      clearTimeout(washCleanup);
+      cancelAnimationFrame(washFrame);
+      if (!wash) {
+        wash = create("egg-timewash");
+        wash.setAttribute("aria-hidden", "true");
+        body.prepend(wash);
+      }
+      body.dataset.tod = tone;
+      wash.dataset.tone = tone;
+      if (reduced.matches) wash.classList.add("is-on");
+      else washFrame = requestAnimationFrame(() => { washFrame = requestAnimationFrame(() => wash?.classList.add("is-on")); });
+      todTimer = setTimeout(() => {
+        delete body.dataset.tod;
+        wash.classList.remove("is-on");
+        const clear = () => { wash?.remove(); wash = null; };
+        if (reduced.matches) clear();
+        else washCleanup = setTimeout(clear, 620);
+      }, 5000);
+    }
+
+    const gravityKeys = ["arrowdown","arrowdown","arrowup","arrowup","arrowleft","arrowright","arrowleft","arrowright","a","b"];
+    let gravityKey = 0, taps = 0, lastT = -Infinity;
+    document.addEventListener("keydown", event => {
+      if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+          event.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false]),dialog") || qs("dialog[open]")) {
+        gravityKey = taps = 0;
+        return;
+      }
+      const key = event.key.toLowerCase(), now = performance.now();
+      gravityKey = key === gravityKeys[gravityKey] ? gravityKey + 1 : Number(key === gravityKeys[0]);
+      if (gravityKey === gravityKeys.length) { gravityKey = 0; startGravity(); }
+      taps = key === "t" ? (now - lastT < 900 ? taps + 1 : 1) : 0;
+      if (key === "t") lastT = now;
+      if (taps === 3) { taps = 0; timeTravel(); }
+    });
+    const mobile = matchMedia("(max-width: 1023px)");
+    const hero = qs("#home .hero-copy h1");
+    let lastTap = -Infinity, lastDouble = -Infinity, firstTouch;
+    function doubleHero(now) {
+      if (now - lastDouble < 480 || !mobile.matches) return;
+      lastDouble = now;
+      startGravity();
+    }
+    hero?.addEventListener("dblclick", () => doubleHero(performance.now()));
+    hero?.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && event.isPrimary && mobile.matches) {
+        firstTouch = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
+      }
+    });
+    hero?.addEventListener("pointercancel", () => { firstTouch = null; lastTap = -Infinity; });
+    hero?.addEventListener("pointerup", event => {
+      const touch = firstTouch, now = performance.now();
+      firstTouch = null;
+      if (touch?.id !== event.pointerId || now - touch.time > 330 || Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 12) return;
+      if (now - lastTap < 320) { lastTap = -Infinity; doubleHero(now); }
+      else lastTap = now;
+    });
+
+    for (const theme of document.querySelectorAll("#themeBtn,[data-reader-theme]")) {
+      let held, holdTimer, suppressUntil = 0;
+      const cancelHold = event => {
+        if (!held || (event && event.pointerId !== held.id)) return;
+        clearTimeout(holdTimer);
+        if (held.fired) suppressUntil = performance.now() + 550;
+        held = null;
+        theme.classList.remove("egg-holding");
+      };
+      theme.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch" || !event.isPrimary || !mobile.matches) return;
+        held = { id: event.pointerId, x: event.clientX, y: event.clientY, fired: false };
+        theme.classList.add("egg-holding");
+        holdTimer = setTimeout(() => { if (held) { held.fired = true; timeTravel(); } }, 1500);
+      });
+      theme.addEventListener("pointermove", event => {
+        if (held?.id === event.pointerId && !held.fired && Math.hypot(event.clientX - held.x, event.clientY - held.y) > 10) cancelHold(event);
+      });
+      theme.addEventListener("pointerleave", cancelHold);
+      theme.addEventListener("pointerup", cancelHold);
+      theme.addEventListener("pointercancel", cancelHold);
+      window.addEventListener("blur", () => cancelHold());
+      theme.addEventListener("contextmenu", event => { if (held) event.preventDefault(); });
+      theme.addEventListener("click", event => {
+        if ((held?.fired || performance.now() < suppressUntil) && event.detail > 0) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          suppressUntil = 0;
+        }
+      }, true);
+    }
+
+    const screenLayer = (className, decorative = true) => {
+      const layer = create(className, "div");
+      if (decorative) layer.setAttribute("aria-hidden", "true");
+      body.append(layer);
+      return layer;
+    };
+    let catLayer, catTimer, catRide;
+    function clearCat() {
+      clearTimeout(catTimer);
+      catRide?.cancel();
+      catRide = null;
+      catLayer?.remove();
+      catLayer = null;
+    }
+    function showCat() {
+      stamp("cat");
+      clearCat();
+      catLayer = screenLayer("egg-cat-layer", false);
+      const cat = create("egg-cat", "button");
+      cat.type = "button";
+      cat.setAttribute("aria-label", "和迷路的像素猫打招呼");
+      cat.innerHTML = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#392657" d="M1 0h3v2h2v1h4V2h2V0h3v8h1v5h-2v2H2v-2H0V8h1z"/>
+        <path fill="#ffb38d" d="M2 2h2v2h2v1h4V4h2V2h2v6h1v4h-2v2H3v-2H1V8h1z"/>
+        <path fill="#e77998" d="M2 2h2v2H2zm10 0h2v2h-2zM2 10h2v1H2zm10 0h2v1h-2z"/>
+        <path fill="#fff1d0" d="M4 10h8v3H4z"/><path fill="#392657" d="M4 7h2v2H4zm6 0h2v2h-2zm-3 3h2v1H7z"/>
+      </svg><span class="egg-cat-speech" aria-hidden="true"></span>`;
+      catLayer.append(cat);
+      if (!reduced.matches && cat.animate) catRide = cat.animate([
+        { transform: "translate(120px, 12px)", offset: 0 },
+        { transform: "translate(-112px, 0)", offset: .24 },
+        { transform: "translate(-65px, 0)", offset: .60 },
+        { transform: "translate(120px, 8px)", offset: 1 }
+      ], { duration: 5000, easing: "linear", fill: "both" });
+      catTimer = setTimeout(clearCat, 5000);
+      let pet = 0;
+      cat.addEventListener("click", () => {
+        pet++;
+        clearTimeout(catTimer);
+        catRide?.pause();
+        if (pet < 3) {
+          cat.querySelector(".egg-cat-speech").textContent = pet === 1 ? "？" : "！";
+          cat.setAttribute("aria-label", pet === 1 ? "像素猫好奇地看着你" : "像素猫认出你了");
+          catTimer = setTimeout(clearCat, 7000);
+          return;
+        }
+        if (reduced.matches) { clearCat(); return; }
+        const box = cat.getBoundingClientRect();
+        cat.remove();
+        for (let i=0; i<8; i++) {
+          const heart = create("egg-heart");
+          heart.setAttribute("aria-hidden", "true");
+          const angle = Math.PI * i / 4;
+          heart.textContent = "♥";
+          heart.style.left = `${box.x + box.width / 2}px`;
+          heart.style.top = `${box.y + box.height / 2}px`;
+          heart.style.setProperty("--egg-x", `${Math.cos(angle) * 46}px`);
+          heart.style.setProperty("--egg-y", `${Math.sin(angle) * 42 - 12}px`);
+          catLayer.append(heart);
+        }
+        catTimer = setTimeout(clearCat, 750);
+      });
+    }
+    const input = qs("#searchInput");
+    const isCat = () => input.value.trim() === "404";
+    function quietCatQuery(event) {
+      if (event.isComposing || !isCat()) return;
+      event.stopImmediatePropagation();
+      // Clearing results also invalidates a pending request for the previous input.
+      window.search?.("");
+    }
+    input?.addEventListener("input", quietCatQuery, true);
+    input?.addEventListener("compositionend", quietCatQuery, true);
+    input?.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || !isCat() || !qs("#searchDialog")?.open) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.repeat) return;
+      window.closeDialog?.(qs("#searchDialog"));
+      showCat();
+    }, true);
+
+    let flies, flyTimer;
+    function clearFlies() { clearTimeout(flyTimer); flies?.remove(); flies = null; }
+    function fireflies() {
+      stamp("firefly");
+      if (reduced.matches || flies) return;
+      flies = screenLayer("egg-fireflies");
+      for (let i = 0; i < 24; i++) {
+        const dot = create("egg-firefly");
+        dot.style.left = `${7 + Math.random() * 86}%`;
+        dot.style.top = `${19 + Math.random() * 72}%`;
+        dot.style.setProperty("--egg-size", `${3 + Math.random() * 3}px`);
+        dot.style.setProperty("--egg-x", `${Math.random() * 100 - 50}px`);
+        dot.style.setProperty("--egg-y", `${-45 - Math.random() * 90}px`);
+        dot.style.setProperty("--egg-drift", `${5 + Math.random() * 4}s`);
+        dot.style.setProperty("--egg-phase", `${-Math.random() * 4}s`);
+        flies.append(dot);
+      }
+      flyTimer = setTimeout(clearFlies, 10000);
+    }
+    if (["article", "thread"].includes(body.dataset.readerKind)) {
+      let laps = 0, edge = "top", edgeAt = -Infinity;
+      window.addEventListener("scroll", event => {
+        if (event.target !== document) return;
+        const scroll = document.scrollingElement, now = performance.now();
+        const limit = scroll ? scroll.scrollHeight - scroll.clientHeight : 0;
+        if (limit < 100) return;
+        if (scroll.scrollTop >= limit - 8 && edge !== "bottom") {
+          if (now - edgeAt >= 4000) laps = 0;
+          edge = "bottom"; edgeAt = now;
+        } else if (scroll.scrollTop <= 8 && edge === "bottom") {
+          laps = now - edgeAt < 4000 ? laps + 1 : 0;
+          edge = "top"; edgeAt = now;
+          if (laps === 3) { laps = 0; fireflies(); }
+        }
+      }, { passive: true });
+    }
+    reduced.addEventListener("change", () => {
+      if (!reduced.matches) return;
+      stopGravity(true);
+      clearCat();
+      clearFlies();
+    });
+    window.addEventListener("blog-page-change", () => stopGravity(true));
+  }
+
   function init() {
     initEntrances();
     initCounters();
@@ -365,6 +722,7 @@
     initHeroGlow();
     initScrollProgress();
     initEasterEggs();
+    initCollectorEggs();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
   else init();
