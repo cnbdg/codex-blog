@@ -483,6 +483,7 @@
     if (authGuest) authGuest.hidden = signedIn || recovering;
     if (authRecovery) authRecovery.hidden = !recovering;
     if (authUser) authUser.hidden = !signedIn || recovering;
+    if ($("#drawerLoginBtn")) $("#drawerLoginBtn").hidden = signedIn || recovering;
     authButton?.classList.toggle("logged-in", signedIn);
     const buttonLabel = signedIn ? (profile?.username || user?.user_metadata?.username || "账户") : "登录";
     const buttonText = authButton?.querySelector("em");
@@ -826,10 +827,29 @@
     await refreshProfile();
   }
 
+  function navigateToLogin(mode) {
+    const root = window.blogContentLinks?.rootUrl() || new URL("./", location.href);
+    const login = new URL("login.html", root);
+    const path = location.pathname.startsWith(root.pathname) ? location.pathname.slice(root.pathname.length) : "";
+    const params = new URLSearchParams(location.search);
+    const key = params.get("key") || "", threadId = params.get("id") || "";
+    let readingPath = "";
+    if (document.body.dataset.readerKind) {
+      if (/^(?:articles\/[a-z\d-]+|threads\/\d+)\.html$/.test(path)) readingPath = path;
+      else if (path === "article.html" && /^[a-z\d-]+$/.test(key)) readingPath = path + "?key=" + key;
+      else if (path === "thread.html" && /^\d+$/.test(threadId)) readingPath = path + "?id=" + threadId;
+    }
+    const hash = /^#(?:home|forum|messages|notifications|profile|projects|friends|about|admin)$/.test(location.hash) ? location.hash : "#home";
+    login.searchParams.set("next", readingPath || hash);
+    if (mode === "signup") login.searchParams.set("mode", "signup");
+    location.assign(login.href);
+  }
+
   function bindEvents() {
-    $("#authBtn")?.addEventListener("click", () => {
+    $("#authBtn")?.addEventListener("click", event => {
       if (!user || recovering) {
-        openAuth("login");
+        if (!recovering && event.currentTarget.hasAttribute("data-login-entry")) navigateToLogin("login");
+        else openAuth("login");
         return;
       }
       if (window.matchMedia("(min-width: 1024px)").matches && window.blogUI?.navigate) {
@@ -840,7 +860,11 @@
     });
     document.addEventListener("click", event => {
       const authTrigger = event.target.closest("[data-open-auth]");
-      if (authTrigger) openAuth(authTrigger.dataset.authMode || "login");
+      if (authTrigger) {
+        const mode = authTrigger.dataset.authMode || "login";
+        if (!user && !recovering && authTrigger.hasAttribute("data-login-entry")) navigateToLogin(mode);
+        else openAuth(mode);
+      }
       const toggle = event.target.closest("[data-toggle-password]");
       if (toggle) togglePassword(toggle);
     });

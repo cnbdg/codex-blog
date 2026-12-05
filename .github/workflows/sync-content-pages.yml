@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p _site
-          cp index.html app.min.js style.min.css article.html thread.html CNAME _site/
+          cp index.html login.html config.js app.min.js style.min.css article.html thread.html CNAME _site/
           cp -R articles threads admin vendor _site/
           cp ffce88f43144926a9df5d10df1fb537c.txt _site/
           if [ -f d7851afb375735d6c318cd4d242a96de.txt ]; then

@@ -196,7 +196,10 @@
   function syncAccount() {
     const button = $("[data-reader-account]");
     if (!button) return;
-    button.textContent = window.blogAuth?.user ? (window.blogAuth.profile?.username || "我的主页") : "登录 / 注册";
+    const signedIn = Boolean(window.blogAuth?.user);
+    button.textContent = signedIn ? (window.blogAuth.profile?.username || "我的主页") : "登录 / 注册";
+    button.toggleAttribute("data-open-auth", !signedIn);
+    button.toggleAttribute("data-login-entry", !signedIn);
   }
 
   async function load() {
@@ -251,7 +254,7 @@
       if (event.target.closest("[data-reader-comments]")) jumpToSection($("#readerDiscussion"), "#readerDiscussion");
       if (event.target.closest("[data-reader-display]")) window.blogUI?.openDialog($("#wallpaperDialog"));
       if (event.target.closest("[data-reader-theme]")) $("#themeBtn")?.click();
-      if (event.target.closest("[data-reader-account]")) window.blogAuth?.user ? navigate("profile") : window.blogAuth?.openAuth("login");
+      if (event.target.closest("[data-reader-account]") && window.blogAuth?.user) navigate("profile");
       if (event.target.closest("[data-reader-share-close]")) $("#readerShareFallback").hidden = true;
       if (event.target.closest("[data-reader-retry]")) load();
     });

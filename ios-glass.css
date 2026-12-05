@@ -921,6 +921,24 @@ body.dark.starmode :is(.desktop-context-card,.social-hero,.forum-hero) { --glass
 }
 
 /* Personal space: shared glass material, banner-led profile layout. */
+#mainNav .drawer-login { display: none; }
+@media (max-width: 1023px) {
+  #mainNav .drawer-login:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
 #profile {
   --profile-banner-height: 200px;
   --profile-inset: clamp(18px, 2.5vw, 32px);

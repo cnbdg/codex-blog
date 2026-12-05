@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="light dark">
+  <title>登录 · cnbdg</title>
+  <style>
+    :root{color-scheme:light dark;--deep:#0b0f14;--bg:#edf1f8;--card:#fafdffef;--ink:#131d2b;--muted:#4b586d;--line:#cbd5e3;--accent:#155fb9;--input:#f4f7fb;--error:#a82735;--error-bg:#fbe9ed;--good:#176540;--good-bg:#e1f3ea;--out:cubic-bezier(.23,1,.32,1);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+    @media(prefers-color-scheme:dark){:root{--deep:#07090e;--bg:#10131a;--card:#16181cf7;--ink:#f0f3fb;--muted:#aab8cd;--line:#3a4659;--accent:#8acbff;--input:#202631;--error:#ffd0d5;--error-bg:#492329;--good:#97e3b6;--good-bg:#153525}}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;color:var(--ink);background:var(--deep)}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    a{color:inherit}
+    button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    #scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+    .background{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 30% 45%,#202556,transparent 58%),var(--deep)}
+    .background::after{content:"";position:absolute;inset:0;background:linear-gradient(#8badff14 1px,transparent 1px),linear-gradient(90deg,#8badff14 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(100deg,#000 5%,transparent 72%)}
+    .orbit-light{position:absolute;width:clamp(220px,33vw,540px);aspect-ratio:1;border-radius:50%;filter:blur(80px);opacity:.28;animation:light-in 500ms var(--out) backwards}
+    .orbit-light:first-child{top:0;left:-8%}
+    .orbit-light:nth-child(2){bottom:-18%;left:29%;animation-delay:65ms}
+    .orbit-light span{display:block;width:100%;height:100%;border-radius:inherit;background:#1d9bf0;animation:drift 18s ease-in-out infinite alternate}
+    .orbit-light:nth-child(2) span{background:#7b4dff;animation-direction:alternate-reverse}
+    .layout{position:relative;display:grid;grid-template-columns:55fr 45fr;min-height:100vh;min-height:100svh}
+    .story,.surface{min-width:0;position:relative}
+    .story{display:grid;grid-template-rows:auto 1fr auto;min-height:100%;padding:clamp(26px,4.4vw,70px);color:#eaf1ff}
+    .home{justify-self:start;display:inline-flex;align-items:center;gap:12px;min-height:44px;text-decoration:none}
+    .home:hover{text-decoration:underline}
+    .home:focus-visible{outline-color:#a6d9ff}
+    .mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;font-weight:860;letter-spacing:-.08em;color:white;background:linear-gradient(145deg,#1269cd,#6246d3);box-shadow:0 6px 25px #125bda42}
+    .home small,.coordinate,.caption{font:600 .71rem/1.5 ui-monospace,Consolas,monospace;letter-spacing:.13em}
+    .hero{align-self:center;max-width:35rem;padding-block:32px;text-shadow:0 2px 24px #080b14}
+    .coordinate{display:flex;align-items:center;gap:8px;color:#b6cdf3}
+    .coordinate::before{content:"";width:6px;height:6px;border-radius:50%;background:#79edff;box-shadow:0 0 15px #8cf6ff}
+    .hero h2{margin:.06em 0;font-size:clamp(3.2rem,7.8vw,8rem);line-height:1;font-weight:840;letter-spacing:-.105em;color:#f4f8ff}
+    .hero p{min-height:1.55em;margin:12px 0 0;font-size:clamp(.9rem,1.5vw,1.25rem);color:#e1eaff}
+    .caption{color:#bdcbe4;letter-spacing:.06em}
+    .surface{isolation:isolate;display:grid;align-content:center;justify-items:center;min-height:100%;padding:clamp(18px,3vw,44px);border-inline-start:1px solid #94add841;background:linear-gradient(150deg,var(--bg),color-mix(in srgb,var(--bg) 84%,transparent))}
+    .breathe{position:absolute;z-index:-1;right:4%;bottom:4%;width:min(22vw,280px);aspect-ratio:1;border:1px solid #6c79c622;border-radius:50%;box-shadow:0 0 0 26px #6c79c60c,0 0 0 52px #6c79c608;animation:breathe 20s ease-in-out infinite}
+    .card{position:relative;z-index:1;width:min(100%,400px);min-width:0;padding:clamp(18px,2.4vw,29px);border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 24px 70px #080f2438;backdrop-filter:blur(14px);animation:card-in 500ms 55ms var(--out) backwards}
+    .identity{display:flex;align-items:center;gap:10px;font-weight:750}
+    .identity .mark{width:26px;height:26px;font-size:14px}
+    .card h1{margin:13px 0 3px;font-size:clamp(1.45rem,2.5vw,1.85rem);line-height:1.15;letter-spacing:-.035em}
+    .hint,.terms,.links,.captcha-copy{font-size:.82rem;color:var(--muted)}
+    .hint{margin:6px 0 15px}
+    .switch{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--input)}
+    .switch button{flex:1;min-height:44px;padding:4px 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:700}
+    .switch [aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:0 1px 5px #0e1a3920}
+    .notice{max-width:100%;overflow-wrap:anywhere;margin:12px 0 0;padding:9px 11px;border:1px solid color-mix(in srgb,var(--error) 32%,transparent);border-radius:8px;background:var(--error-bg);color:var(--error);font-size:.82rem;animation:notice-in 180ms var(--out)}
+    .notice[data-kind=success]{background:var(--good-bg);color:var(--good);border-color:color-mix(in srgb,var(--good) 32%,transparent)}
+    form{display:grid;gap:10px;margin-top:12px}
+    .field{display:block;position:relative;min-width:0}
+    .field input{display:block;width:100%;min-height:52px;padding:19px 11px 5px;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:9px;outline:0}
+    .field input::placeholder{color:transparent}
+    .field:focus-within input{border-color:var(--accent);box-shadow:0 0 0 3px #1d9bf02e}
+    .field label{position:absolute;top:15px;left:11px;color:var(--muted);font-size:.88rem;transform-origin:left top;transition:transform 150ms var(--out);pointer-events:none}
+    .field input:is(:focus,:not(:placeholder-shown),:autofill)+label{transform:translateY(-9px) scale(.8)}
+    .field.has-toggle input{padding-right:80px}
+    .eye{display:grid;place-items:center;position:absolute;top:4px;right:4px;width:48px;height:44px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:.76rem}
+    .eye svg{width:20px;height:20px}
+    .eye[aria-pressed=true] .eye-slash{display:block}
+    .eye-slash{display:none}
+    [data-state=error] .field input:invalid,[data-state=error] #email,[data-state=error] #password:not(:disabled){border-color:var(--error);animation:shake 300ms var(--out)}
+    .captcha{min-height:66px;display:grid;align-items:start;gap:4px}
+    .captcha-copy{margin:0}
+    .text-button{min-height:44px;padding:0;border:0;background:transparent;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+    .retry{justify-self:start}
+    .primary{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 12px;border:1px solid #0e54b2;border-radius:9px;background:linear-gradient(110deg,#1264c7,#4843b5);color:white;font-weight:740;transition:transform 125ms var(--out)}
+    .primary::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(110deg,#0f69c4,#6640bf);opacity:0;transition:opacity 150ms ease}
+    @media (hover:hover) and (pointer:fine){.primary:enabled:hover{transform:translateY(-1px)}.primary:enabled:hover::before{opacity:1}}
+    .primary:enabled:active{transform:scale(.985)}
+    .primary:disabled{background:#425474;border-color:#425474;color:#fff;cursor:not-allowed}
+    .loading{display:inline-flex;gap:4px}
+    .loading i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:dot 900ms ease-in-out infinite alternate}
+    .loading i:nth-child(2){animation-delay:110ms}.loading i:nth-child(3){animation-delay:220ms}
+    .links{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:center;margin-top:6px}
+    .terms{border-top:1px solid var(--line);margin:7px 0 0;padding-top:12px}
+    #exit{position:fixed;inset:0;z-index:3;background:var(--bg);clip-path:circle(0% at 50% 50%);pointer-events:none}
+    #exit.active{clip-path:circle(100% at 50% 50%);transition:clip-path 440ms var(--out)}
+    @keyframes light-in{from{opacity:0}to{opacity:.28}}
+    @keyframes drift{to{transform:translate(24%,17%) rotate(9deg) scale(1.12)}}
+    @keyframes card-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @keyframes notice-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+    @keyframes breathe{50%{transform:scale(1.08);opacity:.45}}
+    @keyframes dot{from{opacity:.45;transform:translateY(1px)}to{opacity:1;transform:translateY(-2px)}}
+    @keyframes shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+    .paused :is(.orbit-light span,.breathe){animation-play-state:paused}
+    @media(max-width:840px){
+      .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+      .story{min-height:190px;padding:12px max(16px,env(safe-area-inset-left))}
+      .hero{padding-block:12px 8px}.hero h2{font-size:clamp(2.85rem,12vw,4rem)}.hero p{margin-top:5px}
+      .caption{display:none}
+      .surface{padding:14px max(12px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom));border-inline-start:0;border-block-start:1px solid #94add841}
+      .card{padding:16px}
+      .orbit-light{filter:blur(54px)}
+    }
+    @media(max-width:355px){.surface{padding-inline:7px}.card{padding-inline:9px}.captcha{overflow-x:auto}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  </style>
+  <script src="./config.js" defer></script>
+  <script src="./vendor/supabase.js" defer></script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <div class="background" aria-hidden="true"><div class="orbit-light"><span></span></div><div class="orbit-light"><span></span></div></div>
+  <canvas id="scene" aria-hidden="true" hidden></canvas>
+  <main class="layout">
+    <section class="story" aria-label="关于 cnbdg">
+      <a class="home" href="./index.html#home"><span class="mark" aria-hidden="true">C</span><small>← 返回首页</small></a>
+      <div class="hero">
+        <div class="coordinate">CNBDG · 登录通道</div>
+        <h2>cnbdg<span aria-hidden="true">.</span></h2>
+        <p><span class="slogan-static">把日常写进星云。</span><span id="sloganMotion" hidden aria-hidden="true"></span></p>
+      </div>
+      <footer class="caption">cnbdg.co · 记录生活的点点滴滴</footer>
+    </section>
+    <section class="surface" aria-labelledby="title">
+      <div class="breathe" aria-hidden="true"></div>
+      <article class="card" id="card">
+        <div class="identity"><span class="mark" aria-hidden="true">C</span> cnbdg</div>
+        <h1 id="title">登录到 cnbdg</h1>
+        <p class="hint" id="hint">登录后继续阅读、发帖或与好友聊天。</p>
+        <div class="switch" role="group" aria-label="账户操作">
+          <button type="button" data-mode="login" aria-pressed="true">登录</button>
+          <button type="button" data-mode="signup" aria-pressed="false">注册</button>
+        </div>
+        <p class="notice" id="notice" role="alert" hidden></p>
+        <form id="form">
+          <div class="field"><input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="邮箱"><label for="email">邮箱</label></div>
+          <div class="field has-toggle" id="passwordField">
+            <input id="password" name="password" type="password" required autocomplete="current-password" maxlength="72" placeholder="密码">
+            <label for="password">密码</label>
+            <button type="button" class="eye" id="togglePassword" aria-label="显示密码" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="eye-slash" d="m3 3 18 18"/></svg></button>
+          </div>
+          <div class="field" data-signup hidden><input id="confirmation" name="confirmation" type="password" disabled required autocomplete="new-password" maxlength="72" placeholder="确认密码"><label for="confirmation">确认密码</label></div>
+          <div class="field" data-signup hidden><input id="username" name="username" disabled required minlength="2" maxlength="20" autocomplete="nickname" placeholder="昵称"><label for="username">昵称</label></div>
+          <div class="captcha">
+            <div id="challenge"></div>
+            <p class="captcha-copy" id="captchaStatus" role="status">正在加载人机验证…</p>
+            <button type="button" class="text-button retry" id="retry" hidden>重新加载验证</button>
+          </div>
+          <button class="primary" id="submit" disabled><span id="submitText">登录</span><span class="loading" id="loading" aria-hidden="true" hidden><i></i><i></i><i></i></span></button>
+        </form>
+        <div class="links"><button class="text-button" type="button" id="forgot">忘记密码？</button><button class="text-button" type="button" id="switch">没有账户？创建一个</button></div>
+        <p class="terms">登录即表示你同意友善交流，并接受本站隐私规则。</p>
+        <noscript><p>请启用 JavaScript 后使用登录页。</p></noscript>
+      </article>
+    </section>
+  </main>
+  <div id="exit" aria-hidden="true"></div>
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const config = window.BLOG_CONFIG || {};
+    const form = $("form"), email = $("email"), password = $("password"), card = $("card");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const compact = matchMedia("(max-width:840px)");
+    const fine = matchMedia("(hover:hover) and (pointer:fine)");
+    const root = new URL("./", location.href);
+    const home = new URL("index.html#home", root);
+    const parameters = new URLSearchParams(location.search);
+    // Match only actual app destinations. No arbitrary URL, opaque path or callback fragment.
+    function safeReturn(value) {
+      if (/^#(?:home|forum|messages|notifications|profile|projects|friends|about|admin)$/.test(value || "")) return new URL("index.html" + value, root);
+      if (/^(?:articles\/[a-z\d-]+\.html|threads\/\d+\.html|article\.html\?key=[a-z\d-]+|thread\.html\?id=\d+)$/.test(value || "")) return new URL(value, root);
+      return home;
+    }
+    const destination = safeReturn(parameters.get("next"));
+    let client;
+    try {
+      if (config.supabaseUrl && config.supabasePublishableKey) {
+        client = window.supabase?.createClient(config.supabaseUrl, config.supabasePublishableKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" }
+        });
+      }
+    } catch { /* Show an inline retry instruction without leaking configuration. */ }
+    let mode = "login", ready = false, busy = false, token = "", widget, script, challengeTimer;
+    let phase = "idle", graphic, errorAt = -Infinity, successAt = 0, redirectTimer, dead = false;
+    let typingTimer, lightFrame = 0, px = 0, py = 0, lx = 0, ly = 0;
+    const listeners = new AbortController();
+    const on = (el, name, fn, options = {}) => el.addEventListener(name, fn, { ...options, signal: listeners.signal });
+    const action = () => mode === "signup" ? "创建账户" : mode === "reset" ? "发送重置邮件" : "登录";
+    function setState(next) {
+      phase = next;
+      card.dataset.state = next;
+      if (next === "error") errorAt = performance.now();
+    }
+    function refreshButton() {
+      $("submit").disabled = !ready || !client || busy || (config.captchaRequiredForAuth !== false && !token);
+      $("loading").hidden = !busy;
+      $("submitText").textContent = busy ? (phase === "success" ? "已登录" : "请稍候…") : action();
+      form.setAttribute("aria-busy", String(busy));
+      for (const button of document.querySelectorAll("[data-mode],#switch,#forgot")) button.disabled = busy;
+    }
+    function message(text, kind = "error") {
+      const notice = $("notice");
+      notice.dataset.kind = kind;
+      notice.textContent = text;
+      notice.hidden = !text;
+    }
+    function passwordVisibility(show) {
+      password.type = show ? "text" : "password";
+      $("togglePassword").setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+      $("togglePassword").setAttribute("aria-pressed", String(show));
+    }
+    function selectMode(next, focus = false) {
+      mode = next;
+      $("title").textContent = next === "login" ? "登录到 cnbdg" : next === "signup" ? "创建账户" : "找回密码";
+      $("hint").textContent = next === "login" ? "登录后继续阅读、发帖或与好友聊天。" : next === "signup" ? "创建你的社区账号，加入讨论。" : "验证邮箱后，我们会发送一封密码重置邮件。";
+      for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === next));
+      for (const field of document.querySelectorAll("[data-signup]")) {
+        field.hidden = next !== "signup";
+        field.querySelector("input").disabled = field.hidden;
+      }
+      $("passwordField").hidden = password.disabled = next === "reset";
+      password.minLength = next === "signup" ? 8 : 0;
+      password.autocomplete = next === "signup" ? "new-password" : "current-password";
+      passwordVisibility(false);
+      $("forgot").hidden = next !== "login";
+      $("switch").textContent = next === "login" ? "没有账户？创建一个" : "返回登录";
+      message("");
+      setState("idle");
+      refreshButton();
+      if (focus) email.focus({ preventScroll: true });
+    }
+    function captchaStatus(text, failed = false) {
+      $("captchaStatus").textContent = text;
+      $("retry").hidden = !failed;
+    }
+    function resetChallenge(text) {
+      token = "";
+      if (widget !== undefined) {
+        try { window.turnstile.reset(widget); captchaStatus(text); }
+        catch { captchaStatus("验证重置失败，请重新加载。", true); }
+      }
+      refreshButton();
+    }
+    function loadChallenge() {
+      if (config.captchaRequiredForAuth === false) {
+        $("challenge").parentElement.hidden = true;
+        refreshButton();
+        return;
+      }
+      if (!config.turnstileSiteKey) return captchaStatus("尚未配置人机验证，请联系站长。");
+      token = "";
+      refreshButton();
+      captchaStatus("正在加载人机验证…");
+      const failed = () => {
+        token = "";
+        captchaStatus("人机验证暂时不可用，请重试。", true);
+        refreshButton();
+      };
+      const mount = () => {
+        if (dead) return;
+        clearTimeout(challengeTimer);
+        try {
+          if (widget !== undefined) window.turnstile.remove(widget);
+          widget = window.turnstile.render("#challenge", {
+            sitekey: config.turnstileSiteKey, size: "flexible", theme: "auto",
+            callback(value) {
+              if (dead) return;
+              token = String(value || "");
+              captchaStatus(token ? "人机验证已通过。" : "请完成人机验证。");
+              refreshButton();
+            },
+            "expired-callback": () => resetChallenge("验证已过期，请重新完成。"),
+            "timeout-callback": () => resetChallenge("验证超时，请重试。"),
+            "error-callback": () => { if (!dead) failed(); }
+          });
+          if (!token && $("retry").hidden) captchaStatus("请完成人机验证。");
+        } catch { failed(); }
+      };
+      if (window.turnstile?.render) { mount(); return; }
+      script?.remove();
+      clearTimeout(challengeTimer);
+      script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.onload = mount;
+      script.onerror = failed;
+      document.head.append(script);
+      challengeTimer = setTimeout(failed, 12000);
+    }
+    function friendly(error) {
+      const text = error?.message || "";
+      if (/captcha|turnstile/i.test(text)) return "服务器未接受这次验证，请重新验证后再试。";
+      if (/invalid.*credentials|invalid_credentials/i.test(text + " " + error?.code)) return "邮箱或密码不正确。";
+      if (/email.*confirm|email_not_confirmed/i.test(text + " " + error?.code)) return "请先打开邮箱里的确认链接，再回来登录。";
+      if (/rate|too many|security purposes/i.test(text)) return "尝试太频繁，请稍后再试。";
+      if (/already registered|already exists/i.test(text)) return "这个邮箱已注册，可以直接登录或找回密码。";
+      if (/weak_password|password.*characters/i.test(text + " " + error?.code)) return "密码不符合要求，请使用至少 8 个字符。";
+      return "暂时无法完成请求，请检查网络后重试。";
+    }
+    function leave() {
+      setState("success");
+      refreshButton();
+      successAt = performance.now();
+      if (reduce.matches || document.hidden || !document.hasFocus()) { location.replace(destination.href); return; }
+      const playScene = graphic?.explodeToText() || false;
+      redirectTimer = setTimeout(() => {
+        if (reduce.matches || document.hidden || !document.hasFocus()) { location.replace(destination.href); return; }
+        $("exit").classList.add("active");
+        redirectTimer = setTimeout(() => location.replace(destination.href), 450);
+      }, playScene ? 2800 : 0);
+    }
+    async function submit(event) {
+      event.preventDefault();
+      if (busy || !client || !ready || !form.reportValidity()) return;
+      if (config.captchaRequiredForAuth !== false && !token) {
+        message("请先完成人机验证。");
+        return;
+      }
+      const addr = email.value.trim(), secret = password.value, username = $("username").value.trim();
+      if (mode === "signup" && (secret !== $("confirmation").value || username.length < 2)) {
+        setState("error");
+        message(secret !== $("confirmation").value ? "两次输入的密码不一致。" : "昵称需要 2–20 个字符。");
+        return;
+      }
+      const submitted = mode, options = { captchaToken: token || undefined };
+      // Take a snapshot before clearing a one-use token; retries always get a new challenge.
+      token = "";
+      busy = true;
+      message("");
+      setState("submitting");
+      refreshButton();
+      try {
+        const callback = new URL(config.siteUrl || home.href);
+        callback.hash = "";
+        const result = submitted === "login"
+          ? await client.auth.signInWithPassword({ email: addr, password: secret, options })
+          : submitted === "signup"
+            ? await client.auth.signUp({ email: addr, password: secret, options: { ...options, data: { username }, emailRedirectTo: callback.href } })
+            : await client.auth.resetPasswordForEmail(addr, { ...options, redirectTo: callback.href });
+        if (dead) return;
+        if (result.error) throw result.error;
+        if (result.data?.session) { leave(); return; }
+        if (submitted === "login") throw Error("Session missing");
+        setState("idle");
+        message(submitted === "signup" ? "请打开邮箱里的确认链接，然后回来登录。" : "如果这个邮箱关联了账户，你会收到一封密码重置邮件。", "success");
+      } catch (error) {
+        if (dead) return;
+        setState("error");
+        message(friendly(error));
+      } finally {
+        if (phase !== "success" && !dead) {
+          busy = false;
+          resetChallenge("请重新完成人机验证。");
+          refreshButton();
+        }
+      }
+    }
+    on(form, "submit", submit);
+    on(form, "focusin", event => {
+      if (!busy && event.target instanceof HTMLInputElement) setState(event.target.type === "password" || event.target === password ? "typing" : "focus");
+    });
+    on(form, "focusout", () => queueMicrotask(() => {
+      if (!busy && ["focus","typing"].includes(phase) && !form.contains(document.activeElement)) setState("idle");
+    }));
+    on($("togglePassword"), "click", () => passwordVisibility(password.type === "password"));
+    for (const button of document.querySelectorAll("[data-mode]")) on(button, "click", () => selectMode(button.dataset.mode, true));
+    on($("forgot"), "click", () => selectMode("reset", true));
+    on($("switch"), "click", () => selectMode(mode === "login" ? "signup" : "login", true));
+    on($("retry"), "click", loadChallenge);
+    selectMode(parameters.get("mode") === "signup" ? "signup" : "login");
+    async function restore() {
+      if (!client) { message("登录组件未加载，请刷新页面。"); return; }
+      try {
+        const { data } = await client.auth.getSession();
+        if (dead) return;
+        if (data?.session) { location.replace(home.href); return; }
+      } catch { if (dead) return; }
+      ready = true;
+      refreshButton();
+      loadChallenge();
+    }
+    void restore();
+
+    // The form never waits for the decorative scene. The import itself is skipped in reduced motion.
+    const scheduleScene = () => {
+      if (reduce.matches) return;
+      if ("requestIdleCallback" in window) requestIdleCallback(initScene, { timeout: 500 });
+      else setTimeout(initScene, 200);
+    };
+    function bindPointer() {
+      const lights = Array.from(document.querySelectorAll(".orbit-light"));
+      function moveLights() {
+        lightFrame = 0;
+        if (reduce.matches || !fine.matches || !document.hasFocus() || document.hidden || dead) return;
+        lx += (px * 30 - lx) * .06;
+        ly += (py * 30 - ly) * .06;
+        lights.forEach((light, i) => { light.style.transform = "translate3d(" + (i ? -lx : lx) + "px," + (i ? -ly : ly) + "px,0)"; });
+        if (Math.abs(lx - px * 30) + Math.abs(ly - py * 30) > .3) lightFrame = requestAnimationFrame(moveLights);
+      }
+      on(window, "pointermove", e => {
+        if (!fine.matches || reduce.matches || e.pointerType === "touch") return;
+        px = Math.max(-1, Math.min(1, e.clientX / innerWidth * 2 - 1));
+        py = Math.max(-1, Math.min(1, e.clientY / innerHeight * 2 - 1));
+        if (!lightFrame) lightFrame = requestAnimationFrame(moveLights);
+      }, { passive: true });
+    }
+    function stopTypewriter() {
+      clearInterval(typingTimer);
+      $("sloganMotion").hidden = true;
+      document.querySelector(".slogan-static").style.opacity = "";
+    }
+    function typeSlogan() {
+      if (reduce.matches) return;
+      const original = document.querySelector(".slogan-static"), motion = $("sloganMotion"), chars = [...original.textContent];
+      original.style.opacity = "0";
+      motion.style.cssText = "position:absolute;left:0;top:0";
+      original.parentElement.style.position = "relative";
+      motion.hidden = false;
+      let n = 0;
+      typingTimer = setInterval(() => {
+        motion.textContent = chars.slice(0, ++n).join("");
+        if (n >= chars.length) stopTypewriter();
+      }, 100);
+    }
+    bindPointer();
+    typeSlogan();
+    scheduleScene();
+
+    function pointMaterial(THREE, flicker) {
+      return new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 }, uHeight: { value: 1 }, uBright: { value: 1 }, uFlicker: { value: Number(flicker) },
+          uTint: { value: new THREE.Color() }, uTintWeight: { value: 0 }, uExplode: { value: 0 },
+          uAssemble: { value: 0 }, uShrink: { value: 0 }
+        },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute vec3 aTarget;
+          attribute float aPhase;
+          attribute float aSize;
+          uniform float uTime,uHeight,uBright,uFlicker,uExplode,uAssemble,uShrink;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main(){
+            vec3 p=mix(position*(1.0+1.25*uExplode),aTarget,uAssemble)*(1.0-.98*uShrink);
+            vec4 space=modelViewMatrix*vec4(p,1.);
+            gl_Position=projectionMatrix*space;
+            gl_PointSize=clamp(aSize*uHeight/max(1.,-space.z),1.,12.);
+            vColor=aColor;
+            vAlpha=uBright*(1.+uFlicker*.32*sin(uTime*1.6+aPhase));
+          }`,
+        fragmentShader: `
+          uniform vec3 uTint;
+          uniform float uTintWeight;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main(){
+            float d=distance(gl_PointCoord,vec2(.5));
+            float a=(1.-smoothstep(.07,.5,d))*vAlpha;
+            gl_FragColor=vec4(mix(vColor,uTint,uTintWeight),a);
+            #include <colorspace_fragment>
+          }`
+      });
+    }
+    function points(THREE, count, makePoint, flicker) {
+      const position = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+      const phases = new Float32Array(count), sizes = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        sizes[i] = makePoint(position, colors, i * 3, i);
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+      geometry.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+      geometry.setAttribute("aTarget", new THREE.BufferAttribute(new Float32Array(position.length), 3));
+      geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+      geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      const object = new THREE.Points(geometry, pointMaterial(THREE, flicker));
+      object.frustumCulled = false;
+      return object;
+    }
+    function buildNebula(THREE, count, flicker) {
+      const a = new THREE.Color("#1d9bf0"), b = new THREE.Color("#7b4dff"), c = new THREE.Color("#22d3ee"), color = new THREE.Color();
+      return points(THREE, count, (positions, colors, offset) => {
+        const r = 6 + Math.random() * 8, azimuth = Math.random() * Math.PI * 2, z = Math.random() * 2 - 1;
+        const x = Math.sqrt(1 - z * z), t = (r - 6) / 8;
+        positions[offset] = Math.cos(azimuth) * x * r;
+        positions[offset + 1] = Math.sin(azimuth) * x * r * .76;
+        positions[offset + 2] = z * r * .74;
+        (t < .5 ? color.copy(a).lerp(b, 2 * t) : color.copy(b).lerp(c, 2 * t - 1)).toArray(colors, offset);
+        return .02 + Math.random() * .04;
+      }, flicker);
+    }
+    function buildRing(THREE, mobile, flicker) {
+      const knot = new THREE.TorusKnotGeometry(2.2, .12, mobile ? 144 : 224, 6);
+      const vertices = knot.getAttribute("position"), a = new THREE.Color("#92bfff"), b = new THREE.Color("#a28aff"), color = new THREE.Color();
+      const ring = points(THREE, vertices.count, (positions, colors, offset, i) => {
+        positions.set([vertices.getX(i), vertices.getY(i), vertices.getZ(i)], offset);
+        color.copy(a).lerp(b, i / vertices.count).toArray(colors, offset);
+        return .048;
+      }, flicker);
+      knot.dispose();
+      return ring;
+    }
+    function buildGlow(THREE) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 96;
+      const ctx = canvas.getContext("2d"), gradient = ctx.createRadialGradient(48,48,1,48,48,48);
+      gradient.addColorStop(0,"#929bff"); gradient.addColorStop(.24,"#715af494"); gradient.addColorStop(1,"#4f5cdc00");
+      ctx.fillStyle = gradient; ctx.fillRect(0,0,96,96);
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.Sprite(new THREE.SpriteMaterial({ map, opacity: .35, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    }
+    async function initScene() {
+      const canvas = $("scene");
+      if (dead || reduce.matches || graphic || !canvas) return;
+      let THREE;
+      let renderer;
+      try {
+        // Check the context before constructing Three's renderer to avoid its error log.
+        const context = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "low-power" });
+        if (!context) { canvas.remove(); return; }
+        THREE = await import("three");
+        if (dead || reduce.matches) return;
+        renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: false });
+      } catch { canvas.remove(); return; }
+      const mobile = compact.matches;
+      const low = (navigator.hardwareConcurrency || 8) < 4 || (navigator.deviceMemory || 8) < 4;
+      const count = (mobile ? 2500 : 6000) / (low ? 2 : 1);
+      const world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 120);
+      const group = new THREE.Group(), nebula = buildNebula(THREE, count, !low), ring = buildRing(THREE, mobile || low, !low), glow = buildGlow(THREE);
+      const red = new THREE.Color("#ff4d4f"), cyan = new THREE.Color("#2ef3ff"), white = new THREE.Color("#fff");
+      group.add(glow,nebula,ring);
+      world.add(group);
+      renderer.setClearColor(0, 0);
+      camera.position.z = 24;
+      canvas.hidden = false;
+      canvas.dataset.particles = String(count);
+      const buffer = new THREE.Vector2();
+      let frame = 0, last = 0, spin = 0, scale = 1, velocity = .08, bright = 1;
+      let anchorY = 0, anchorX = 0, presenting = false;
+      const lerp = THREE.MathUtils.lerp, ease = t => t * t * (3 - 2 * t), bound = n => Math.min(1,Math.max(0,n));
+      const events = new AbortController();
+      const listen = (element, event, fn) => element.addEventListener(event, fn, { signal: events.signal });
+      function resize() {
+        // Derive the projection anchor without touching layout in the frame loop.
+        const story = document.querySelector(".story").getBoundingClientRect();
+        anchorX = compact.matches ? 0 : (story.width * .61 / innerWidth - .5) * 2;
+        anchorY = compact.matches ? (1 - 2 * ((story.height * .64) / innerHeight)) : 0;
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, compact.matches ? 1.5 : 2));
+        renderer.setSize(innerWidth, innerHeight, false);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        const h = renderer.getDrawingBufferSize(buffer).y;
+        for (const obj of [nebula,ring]) obj.material.uniforms.uHeight.value = h;
+      }
+      function draw(now) {
+        frame = 0;
+        if (dead || document.hidden || !document.hasFocus() || reduce.matches) return;
+        if (low && last && now - last < 33) { frame = requestAnimationFrame(draw); return; }
+        const dt = last ? Math.min((now - last) / 1000, .05) : .016;
+        last = now;
+        const active = phase === "focus" || phase === "typing", sending = phase === "submitting";
+        const fail = Math.max(0, 1 - (now - errorAt) / 300);
+        const elapsed = presenting ? (now - successAt) / 1000 : 0;
+        const burst = presenting ? ease(bound(elapsed / 1.2)) : 0;
+        const assemble = presenting ? ease(bound((elapsed - 1.2) / 1.4)) : 0;
+        const shrink = presenting ? ease(bound((elapsed - 2.6) / .2)) : 0;
+        const dim = presenting ? (1 - assemble) * .85 : 1;
+        camera.position.x = lerp(camera.position.x, px * .6, .06);
+        camera.position.y = lerp(camera.position.y, -py * .6, .06);
+        const halfHeight = Math.tan(Math.PI / 8) * camera.position.z;
+        group.position.x = lerp(group.position.x, anchorX * halfHeight * camera.aspect + (active ? .85 : 0) + fail * .25 * Math.sin(now / 11), .06);
+        group.position.y = lerp(group.position.y, anchorY * halfHeight, .06);
+        group.position.z = lerp(group.position.z, active ? 1.2 : 0, .05);
+        velocity = lerp(velocity, sending ? 1.8 : phase === "typing" ? .24 : .08, .08);
+        spin += dt * velocity;
+        ring.rotation.set(.35, spin, spin * .67);
+        nebula.rotation.y = lerp(nebula.rotation.y, presenting ? 0 : -.14 * px, .06);
+        nebula.rotation.x = lerp(nebula.rotation.x, presenting ? 0 : py * .12, .06);
+        scale = lerp(scale, sending ? .85 : 1, .07);
+        group.scale.setScalar(scale * (compact.matches ? .70 : 1));
+        bright = lerp(bright, active ? 1.2 : 1, .06);
+        ring.visible = !presenting || elapsed < 1.85;
+        const glowScale = presenting ? lerp(8, .28, shrink) : 8 + (sending ? Math.sin(now / 115) * 1.8 : 0);
+        glow.scale.set(glowScale,glowScale,1);
+        glow.material.opacity = sending ? .39 + Math.sin(now / 115) * .12 : presenting ? .35 + .55 * shrink : .35;
+        glow.material.color.copy(fail ? red : phase === "typing" ? cyan : white);
+        for (const object of [nebula,ring]) {
+          const u = object.material.uniforms;
+          u.uTime.value = now / 1000;
+          u.uBright.value = object === ring ? bright * dim : bright;
+          u.uTint.value.copy(fail ? red : cyan);
+          u.uTintWeight.value = fail ? fail * .86 : phase === "typing" && object === ring ? .55 : 0;
+        }
+        const u = nebula.material.uniforms;
+        u.uExplode.value = burst; u.uAssemble.value = assemble; u.uShrink.value = shrink;
+        renderer.render(world, camera);
+        frame = requestAnimationFrame(draw);
+      }
+      function restart() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        last = 0;
+        const paused = document.hidden || !document.hasFocus();
+        document.documentElement.classList.toggle("paused", paused);
+        if (!paused && !reduce.matches && !dead) frame = requestAnimationFrame(draw);
+      }
+      function explodeToText() {
+        const glyph = document.createElement("canvas");
+        glyph.width = 380; glyph.height = 132;
+        const ctx = glyph.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return false;
+        ctx.font = "900 104px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("cnbdg",190,65);
+        const pixels = ctx.getImageData(0,0,glyph.width,glyph.height).data, coords = [];
+        for (let y = 0; y < glyph.height; y += 2) for (let x = 0; x < glyph.width; x += 2) {
+          if (pixels[(y * glyph.width + x) * 4 + 3] > 170) coords.push([(x - 190) / 30,(65 - y) / 30]);
+        }
+        if (!coords.length) return false;
+        const target = nebula.geometry.getAttribute("aTarget");
+        for (let i = 0; i < target.count; i++) {
+          const [x,y] = coords[Math.floor(i * coords.length / target.count)];
+          target.setXYZ(i, x + Math.random() * .05, y + Math.random() * .05, Math.random() * .12);
+        }
+        target.needsUpdate = true;
+        presenting = true;
+        return true;
+      }
+      function dispose({ lost = false } = {}) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        events.abort();
+        for (const obj of [nebula,ring]) { obj.geometry.dispose(); obj.material.dispose(); }
+        glow.material.map.dispose(); glow.material.dispose();
+        renderer.dispose();
+        canvas.hidden = true;
+        delete canvas.dataset.particles;
+        if (lost) canvas.remove();
+      }
+      listen(window,"resize",resize);
+      listen(window,"focus",restart);
+      listen(window,"blur",restart);
+      listen(document,"visibilitychange",restart);
+      listen(canvas,"webglcontextlost",event => {
+        event.preventDefault();
+        dispose({ lost: true });
+        graphic = null;
+      });
+      graphic = { dispose, explodeToText };
+      resize();
+      restart();
+    }
+    on(reduce,"change", () => {
+      if (reduce.matches) {
+        stopTypewriter();
+        cancelAnimationFrame(lightFrame);
+        lightFrame = 0;
+        for (const light of document.querySelectorAll(".orbit-light")) light.style.transform = "";
+        graphic?.dispose();
+        graphic = null;
+        if (phase === "success") location.replace(destination.href);
+      } else if ($("scene")) scheduleScene();
+    });
+    function dispose() {
+      dead = true;
+      listeners.abort();
+      clearTimeout(challengeTimer);
+      clearTimeout(redirectTimer);
+      stopTypewriter();
+      cancelAnimationFrame(lightFrame);
+      graphic?.dispose();
+      try { if (widget !== undefined) window.turnstile?.remove(widget); } catch { /* Already removed. */ }
+    }
+    addEventListener("pagehide",dispose,{ once:true });
+    addEventListener("pageshow",event => { if (event.persisted && dead) location.reload(); });
+  </script>
+</body>
+</html>
