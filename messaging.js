@@ -481,6 +481,7 @@
     }
 
     const ownProfile = window.blogAuth?.user?.id === publicProfile.id;
+    const announcement = String(publicProfile.announcement ?? "").trim();
     const name = publicProfile.username || "社区用户";
     const title = publicProfile.display_title || (publicProfile.is_admin ? "站长" : "社区成员");
     const avatarUrl = safeAvatarUrl(publicProfile.avatar_url);
@@ -499,6 +500,10 @@
         <div><small>加入时间</small><strong>${escapeText(formatJoinDate(publicProfile.created_at))}</strong></div>
         <div><small>账户状态</small><strong>${publicProfile.is_admin ? "社区管理员" : "正常使用中"}</strong></div>
       </div>
+      <section class="public-profile-announcement">
+        <h3>公告</h3>
+        <p class="profile-announcement-copy${announcement ? "" : " is-empty"}">${escapeText(announcement || (ownProfile ? "还没写公告，去设置里写一句" : "这个人很懒，什么都没写。"))}</p>
+      </section>
       <p class="profile-privacy-note">这里仅展示公开社区资料，不会显示邮箱等隐私信息。</p>
       <div class="profile-actions">
         ${ownProfile

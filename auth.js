@@ -54,6 +54,11 @@
   let authEventSequence = 0;
   let lastAuthEvent = "BOOTSTRAP";
   let profileRequest = 0;
+  let announcementProfileId = null;
+  let announcementDraftId = null;
+  let announcementDraftBaseline = "";
+  let announcementWriteVersion = 0;
+  let announcementSubmission = null;
   let governanceRequest = 0;
   let directMessageChannel = null;
   let groupMessageChannel = null;
@@ -540,6 +545,7 @@
     if (!guest || !account) return;
     guest.hidden = signedIn;
     account.hidden = !signedIn;
+    syncOwnAnnouncement();
     if (!signedIn) {
       governanceRequest++;
       account.querySelectorAll("[data-profile-feed]").forEach(feed => feed.replaceChildren());
@@ -567,6 +573,99 @@
     if (createHint) createHint.textContent = profile?.is_admin ? "管理文章与草稿，或去社区分享近况。" : "你可以发布社区动态；博客文章由管理员发布。";
     renderProfileFeed();
     syncOwnGovernanceStatus();
+  }
+
+  const announcementLimit = 120;
+  const emptyAnnouncement = "还没写公告，去设置里写一句";
+  function updateAnnouncementCount() {
+    const form = $("#profileAnnouncementForm");
+    const count = $("#profileAnnouncementCount");
+    if (form && count) count.textContent = `${form.elements.announcement.value.length} / ${announcementLimit}`;
+  }
+
+  function syncOwnAnnouncement() {
+    const form = $("#profileAnnouncementForm");
+    if (!form) return;
+    const id = user?.id || null;
+    const previousAccount = announcementDraftId !== id;
+    const loaded = id !== null && announcementProfileId === id;
+    const available = loaded && Object.prototype.hasOwnProperty.call(profile || {}, "announcement");
+    const value = available ? String(profile.announcement ?? "") : "";
+    const textarea = form.elements.announcement;
+    if (previousAccount) {
+      announcementDraftId = id;
+      announcementSubmission = null;
+      setMessage($("#profileAnnouncementMessage"));
+    }
+    if (previousAccount || textarea.value === announcementDraftBaseline) textarea.value = value;
+    announcementDraftBaseline = value;
+    textarea.disabled = !available;
+    setBusy(form.querySelector('button[type="submit"]'), Boolean(announcementSubmission), "保存中…", "保存公告");
+    form.querySelector('button[type="submit"]').disabled ||= !available;
+    $("#profileAnnouncementHint").textContent = available || !id
+      ? "公告会显示在个人主页和公开资料卡中。"
+      : loaded ? "公告功能尚未启用或暂不可用。" : "正在加载公告…";
+    const display = $("#profileAnnouncement");
+    display.textContent = value.trim() ? value : emptyAnnouncement;
+    display.classList.toggle("is-empty", !value.trim());
+    updateAnnouncementCount();
+  }
+
+  function optionalAnnouncementError(error) {
+    if (!error) return false;
+    const description = String(error.message || "") + " " + String(error.details || "");
+    return error.code === "42501" ||
+      (/\bannouncement\b/i.test(description) && /42703|PGRST204|column|schema cache/i.test(`${error.code} ${description}`));
+  }
+
+  async function readProfileWithAnnouncement(columns, id) {
+    const read = fields => client.from("profiles").select(fields).eq("id", id).maybeSingle();
+    const result = await read(columns + ",announcement");
+    return optionalAnnouncementError(result.error) ? read(columns) : result;
+  }
+
+  async function saveAnnouncement(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const textarea = form.elements.announcement;
+    const message = $("#profileAnnouncementMessage");
+    const id = user?.id;
+    if (!client || !id || announcementProfileId !== id || announcementSubmission || textarea.disabled) return;
+    const draft = textarea.value;
+    if (draft.length > announcementLimit) {
+      setMessage(message, "公告最多 120 字。");
+      return;
+    }
+    const submission = { id };
+    announcementSubmission = submission;
+    setMessage(message);
+    syncOwnAnnouncement();
+    try {
+      const { data, error } = await client.from("profiles")
+        .update({ announcement: draft.trim() || null }).eq("id", id)
+        .select("announcement").maybeSingle();
+      if (announcementSubmission !== submission || user?.id !== id) return;
+      if (error) {
+        setMessage(message, optionalAnnouncementError(error) ? "公告暂无法保存，请联系站长检查公告权限或数据库配置。" : friendlyError(error));
+        return;
+      }
+      if (!data) {
+        setMessage(message, "没有可更新的个人资料。请重新登录后再试。");
+        return;
+      }
+      profile = { ...profile, announcement: data.announcement };
+      announcementWriteVersion++;
+      if (textarea.value === draft) textarea.value = data.announcement ?? "";
+      setMessage(message, "已保存", "success");
+      notify("公告已保存");
+    } catch (error) {
+      if (announcementSubmission === submission && user?.id === id) setMessage(message, friendlyError(error));
+    } finally {
+      if (announcementSubmission === submission) {
+        announcementSubmission = null;
+        syncOwnAnnouncement();
+      }
+    }
   }
 
   const profileShortDate = new Intl.DateTimeFormat("zh-CN", {
@@ -724,36 +823,33 @@
     const request = ++profileRequest;
     if (!client || !user) {
       profile = null;
+      announcementProfileId = null;
       updateAuthUI();
       window.dispatchEvent(new CustomEvent("blog-auth-change", { detail: { user, profile } }));
       return;
     }
-    let result = await client.from("profiles")
-      .select("user_uid,username,avatar_url,display_title,title_locked,is_admin,is_owner")
-      .eq("id", user.id)
-      .maybeSingle();
+    const id = user.id;
+    const writeVersion = announcementWriteVersion;
+    const fields = "user_uid,username,avatar_url,display_title,title_locked,is_admin,is_owner";
+    let result = await readProfileWithAnnouncement(fields, id);
     if (result.error) {
       await new Promise(resolve => setTimeout(resolve, 350));
-      result = await client.from("profiles")
-        .select("user_uid,username,avatar_url,display_title,title_locked,is_admin,is_owner")
-        .eq("id", user.id)
-        .maybeSingle();
+      if (request !== profileRequest || user?.id !== id) return;
+      result = await readProfileWithAnnouncement(fields, id);
     }
     if (result.error && /is_owner/i.test(result.error.message || "")) {
-      result = await client.from("profiles")
-        .select("user_uid,username,avatar_url,display_title,title_locked,is_admin")
-        .eq("id", user.id)
-        .maybeSingle();
+      result = await readProfileWithAnnouncement("user_uid,username,avatar_url,display_title,title_locked,is_admin", id);
     }
     if (result.error && /title_locked|column.*profiles/i.test(result.error.message || "")) {
-      result = await client.from("profiles")
-        .select("user_uid,username,avatar_url,display_title,is_admin")
-        .eq("id", user.id)
-        .maybeSingle();
+      result = await readProfileWithAnnouncement("user_uid,username,avatar_url,display_title,is_admin", id);
     }
-    if (request !== profileRequest) return;
+    if (request !== profileRequest || user?.id !== id) return;
     if (result.error) notify("用户资料读取失败，请稍后重试");
+    const newerAnnouncement = announcementProfileId === id && writeVersion !== announcementWriteVersion
+      ? { announcement: profile.announcement } : {};
     profile = result.data || { username: user.user_metadata?.username, is_admin: false };
+    Object.assign(profile, newerAnnouncement);
+    announcementProfileId = id;
     updateAuthUI();
     window.dispatchEvent(new CustomEvent("blog-auth-change", { detail: { user, profile } }));
   }
@@ -877,6 +973,8 @@
     $("#profileForm").addEventListener("submit", updateProfile);
     $("#accountPasswordForm").addEventListener("submit", updateAccountPassword);
     $("#profilePageForm")?.addEventListener("submit", updateProfile);
+    $("#profileAnnouncementForm")?.addEventListener("input", updateAnnouncementCount);
+    $("#profileAnnouncementForm")?.addEventListener("submit", saveAnnouncement);
     initProfileTabs();
     $("#profilePagePasswordForm")?.addEventListener("submit", updateAccountPassword);
     $("#resetPasswordBtn").addEventListener("click", resetPassword);
@@ -1951,10 +2049,7 @@
 
   async function getPublicProfile(targetUser) {
     if (!client || !targetUser) return null;
-    const { data, error } = await client.from("profiles")
-      .select("id,user_uid,username,avatar_url,display_title,created_at,is_admin")
-      .eq("id", targetUser)
-      .maybeSingle();
+    const { data, error } = await readProfileWithAnnouncement("id,user_uid,username,avatar_url,display_title,created_at,is_admin", targetUser);
     if (error) {
       notify("用户资料加载失败：" + friendlyError(error));
       return null;
