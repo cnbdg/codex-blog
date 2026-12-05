@@ -346,7 +346,7 @@ function renderArticle(post){
  openDialogManaged($("#articleDialog"));
  renderComments();
 }
-window.blogArticles={localPosts:localUpdatePosts,render:renderArticle};
+window.blogArticles={localPosts:localUpdatePosts,render:renderArticle,profileFeed:()=>posts.slice()};
 function getComments(){return JSON.parse(localStorage.getItem(`yu-comments-${currentPost.id}`)||"null")||[]}function saveComments(v){localStorage.setItem(`yu-comments-${currentPost.id}`,JSON.stringify(v))}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 let commentRequest=0;

@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="电脑版将消息、私信和我的账号拆分为可直达页面，采用更接近信息流产品的左侧导航与中心工作区。"><meta name="author" content="cnbdg"><meta property="og:title" content="桌面端更新：消息、私信与我的独立工作台"><meta property="og:description" content="电脑版将消息、私信和我的账号拆分为可直达页面，采用更接近信息流产品的左侧导航与中心工作区。"><meta property="og:type" content="article"><meta name="theme-color" content="#f4f7fa"><meta name="color-scheme" content="light dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>桌面端更新：消息、私信与我的独立工作台 · cnbdg的博客</title>
-  <link rel="stylesheet" href="../style.min.css?v=3b42d31d1c95"><link rel="canonical" href="https://cnbdg.co/articles/log-20260801-c17vo6.html"><meta property="og:url" content="https://cnbdg.co/articles/log-20260801-c17vo6.html"><meta name="twitter:card" content="summary"></head>
+  <link rel="stylesheet" href="../style.min.css?v=b6c1918466ff"><link rel="canonical" href="https://cnbdg.co/articles/log-20260801-c17vo6.html"><meta property="og:url" content="https://cnbdg.co/articles/log-20260801-c17vo6.html"><meta name="twitter:card" content="summary"></head>
 <body data-reader-key="log-20260801-c17vo6" data-reader-kind="article" class="reader-page"><a class="reader-skip" href="#readerMount">跳到正文</a>
   <header class="reader-topbar"><a class="reader-brand" href="../index.html#home"><span>C</span><strong>cnbdg<span>的博客</span></strong></a><nav aria-label="阅读页导航"><a href="../index.html#forum">社区</a><button type="button" data-reader-theme="" aria-label="切换深浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14a8 8 0 0 1-10-10 8.2 8.2 0 1 0 10 10Z" /></svg></button><button type="button" data-reader-account="">登录 / 我的</button></nav></header>
   <div class="reader-progress" aria-hidden="true"><i id="readerProgress"></i></div>
@@ -243,16 +243,15 @@
 
     <section id="profile" class="page standalone-page profile-page" tabindex="-1">
       <div id="profilePageGuest" class="profile-page-guest">
-        <header class="profile-page-guest-head">
-          <small class="standalone-eyebrow">YOUR ACCOUNT</small>
-          <h1>我的</h1>
-          <p>登录后可管理个人资料、安全设置，以及在社区中的身份信息。</p>
+        <header class="profile-page-guest-head profile-page-cover">
+          <small>你的社区空间</small>
+          <h1>个人主页</h1>
         </header>
         <section class="profile-page-guest-card">
           <div class="profile-page-guest-avatar">C</div>
           <div>
             <h2>登录后查看你的主页</h2>
-            <p>在这里维护昵称、头像与社区称号；私信和互动入口会一直保持独立。</p>
+            <p>登录后可查看你的帖子与收藏，管理个人资料和账号安全。</p>
             <div class="profile-page-guest-actions">
               <button type="button" class="primary-btn" data-open-auth="">登录</button>
               <button type="button" class="secondary-btn" data-open-auth="" data-auth-mode="signup">创建账户</button>
@@ -265,33 +264,71 @@
         <header class="profile-page-hero">
           <div class="profile-page-cover" aria-hidden="true"></div>
           <div class="profile-page-identity">
-            <div id="profilePageAvatar" class="profile-page-avatar">U</div>
+            <div id="profilePageAvatar" class="profile-page-avatar" aria-hidden="true">U</div>
             <div class="profile-page-identity-copy">
-              <div class="profile-page-name-row"><h1 id="profilePageName">用户</h1><span id="profilePageAdminBadge" class="profile-page-admin" hidden>管理员</span></div>
-              <p id="profilePageHandle" class="profile-page-handle">@user</p>
+              <div class="profile-page-name-row"><h1 id="profilePageName">用户</h1><span class="profile-page-admin profile-page-level" title="本站尚未开放等级系统">LEVEL —</span><span id="profilePageAdminBadge" class="profile-page-admin" hidden>管理员</span></div>
+              <p class="profile-page-handle"><span id="profilePageHandle">@user</span><span aria-hidden="true"> · </span><span>UID <strong id="profilePageUid">加载中…</strong></span></p>
               <p id="profilePageTitle" class="profile-page-title">社区成员</p>
             </div>
+            <button id="profilePageEdit" class="secondary-btn" type="button">编辑资料</button>
           </div>
-          <div class="profile-page-meta"><span>UID <strong id="profilePageUid">加载中…</strong></span><span id="profilePageEmail"></span></div>
         </header>
 
+        <dl class="profile-page-stats" aria-label="空间统计">
+          <div><dt>文章 <span>· 全站</span></dt><dd id="profileArticleCount">—</dd></div>
+          <div><dt>动态</dt><dd>—</dd></div>
+          <div><dt>关注</dt><dd>—</dd></div>
+          <div><dt>粉丝</dt><dd>—</dd></div>
+        </dl>
+
+        <div class="profile-page-tabs">
+          <div class="profile-tab-scroll">
+            <div class="profile-tab-list" role="tablist" aria-label="个人主页内容">
+              <button type="button" id="profileTabOverview" role="tab" aria-selected="true" aria-controls="profilePanelOverview">主页</button>
+              <button type="button" id="profileTabActivity" role="tab" aria-selected="false" aria-controls="profilePanelActivity" tabindex="-1">动态</button>
+              <button type="button" id="profileTabArticles" role="tab" aria-selected="false" aria-controls="profilePanelArticles" tabindex="-1">文章</button>
+              <button type="button" id="profileTabThreads" role="tab" aria-selected="false" aria-controls="profilePanelThreads" tabindex="-1">帖子</button>
+              <button type="button" id="profileTabBookmarks" role="tab" aria-selected="false" aria-controls="profilePanelBookmarks" tabindex="-1">收藏</button>
+              <button type="button" id="profileTabSettings" role="tab" aria-selected="false" aria-controls="profilePanelSettings" tabindex="-1">设置</button>
+              <span class="profile-tab-indicator" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+
         <div class="profile-page-grid">
+          <div class="profile-page-content">
+            <section id="profilePanelOverview" class="profile-page-panel" role="tabpanel" aria-labelledby="profileTabOverview" tabindex="0">
+              <header><h2>最近更新</h2><p>本站文章与你最近发布的帖子。</p></header>
+              <div class="profile-card-list" data-profile-feed="overview"></div>
+            </section>
+            <section id="profilePanelActivity" class="profile-page-panel" role="tabpanel" aria-labelledby="profileTabActivity" tabindex="0" hidden>
+              <header><h2>动态</h2><p>你的近期发帖与本站更新日志。</p></header>
+              <div class="profile-card-list profile-activity-list" data-profile-feed="activity"></div>
+            </section>
+            <section id="profilePanelArticles" class="profile-page-panel" role="tabpanel" aria-labelledby="profileTabArticles" tabindex="0" hidden>
+              <header><h2>站内文章</h2><p>按发布时间从新到旧排列。</p></header>
+              <div class="profile-card-list" data-profile-feed="articles"></div>
+            </section>
+            <section id="profilePanelThreads" class="profile-page-panel" role="tabpanel" aria-labelledby="profileTabThreads" tabindex="0" hidden>
+              <header><h2>我的帖子</h2><p>显示社区近期列表中由你发布的帖子。</p></header>
+              <div class="profile-card-list profile-activity-list" data-profile-feed="threads"></div>
+            </section>
+            <section id="profilePanelBookmarks" class="profile-page-panel" role="tabpanel" aria-labelledby="profileTabBookmarks" tabindex="0" hidden>
+              <header><h2>我的收藏</h2><p>你在社区收藏的帖子，仅自己可见。</p></header>
+              <div class="profile-card-list profile-activity-list" data-profile-feed="bookmarks"></div>
+            </section>
+            <div id="profilePanelSettings" class="profile-page-settings" role="tabpanel" aria-labelledby="profileTabSettings" tabindex="0" hidden>
           <section class="profile-page-panel">
             <header><small>PROFILE</small><h2>编辑个人资料</h2><p>这些信息会显示在社区帖子、回复和个人资料卡中。</p></header>
             <form id="profilePageForm">
               <label>昵称<input name="username" required minlength="2" maxlength="20" autocomplete="nickname"></label>
               <label>社区称号<input name="display_title" required minlength="1" maxlength="30" placeholder="例如：游戏玩家、摄影师"></label>
               <label>头像 URL（可选）<input name="avatar_url" type="url" maxlength="500" placeholder="https://…"></label>
+              <p class="profile-settings-email">注册邮箱 <span id="profilePageEmail">—</span></p>
               <p id="profilePageError" class="form-message error" role="alert" hidden></p>
               <button class="primary-btn">保存个人资料</button>
             </form>
           </section>
-
-          <aside class="profile-page-side">
-            <section class="profile-page-side-card profile-moderation-card"><small>ACCOUNT</small><div><strong>账号状态</strong><span id="profileModerationStatus" class="governance-badge normal">正常</span></div><p id="profileModerationCopy">邮箱已验证后，可以参与社区、关注和私信。</p><button id="profileAppealBtn" type="button" class="text-button profile-appeal-button" hidden>发起申诉 →</button></section>
-            <section class="profile-page-side-card"><small>PRIVACY</small><strong>你的私信</strong><p>只有互相关注的朋友可以向你发送私信。</p><button type="button" class="text-button" data-page="messages">前往私信 →</button></section>
-          </aside>
-        </div>
 
         <section class="profile-page-panel profile-page-security">
           <header><small>SECURITY</small><h2>修改密码</h2><p>设置新密码后，其他设备上的旧会话可选择一并退出。</p></header>
@@ -302,7 +339,16 @@
             <button class="primary-btn">更新密码</button>
           </form>
           <div class="profile-page-signout"><div><strong>退出登录</strong><p>可以只退出这台设备，或让全部设备重新登录。</p></div><div><button id="profilePageLogoutBtn" type="button" class="secondary-btn">退出当前设备</button><button id="profilePageLogoutAllBtn" type="button" class="danger-button">退出所有设备</button></div></div>
+          <p class="profile-privacy-note">只有互相关注的朋友可以向你发送私信。<button type="button" class="text-button" data-page="messages">前往私信 →</button></p>
         </section>
+            </div>
+          </div>
+          <aside class="profile-page-side" aria-label="个人主页侧栏">
+            <section class="profile-page-side-card"><h2>公告</h2><p>这个人很懒，什么都没写。</p></section>
+            <section class="profile-page-side-card profile-moderation-card"><div class="profile-card-header"><h2>账号状态</h2><span id="profileModerationStatus" class="governance-badge normal">正常</span></div><p id="profileModerationCopy">邮箱已验证后，可以参与社区、关注和私信。</p><button id="profileAppealBtn" type="button" class="text-button profile-appeal-button" hidden>发起申诉 →</button></section>
+            <section class="profile-page-side-card"><h2>创作中心</h2><p id="profileCreateHint">博客文章由管理员发布，所有符合发帖条件的用户都可以发社区动态。</p><div class="profile-create-actions"><a id="profileWriteArticle" class="secondary-btn" href="./admin/" hidden>写文章</a><button type="button" id="profileWriteActivity" class="secondary-btn">发动态</button></div></section>
+          </aside>
+        </div>
       </div>
     </section>
   </main>
@@ -351,4 +397,4 @@
       <aside class="owner-maintenance"><small>SYSTEM MAINTENANCE</small><h3>治理系统维护</h3><p class="owner-maintenance-lead">查看社区风险概况，并进入完整治理工作台。</p><div id="ownerHealthSummary" class="owner-health-summary"><p>打开面板后会读取治理系统状态。</p></div><button id="ownerOpenModerationBtn" type="button" class="secondary-btn">打开治理中心</button><button id="governanceCleanupBtn" type="button" class="secondary-btn">清理过期限制</button><p>清理只关闭已经到期的限制，不删除处罚记录、举报或操作日志。</p></aside>
     </form>
   </dialog>
-  <div id="navBackdrop" aria-hidden="true"></div><div id="toast" role="status"></div><script src="../vendor/supabase.js?v=67bced484907"></script><script src="../app.min.js?v=1e2abd84414b"></script><noscript><p class="reader-noscript">正文可以直接阅读；评论和分享工具需要启用 JavaScript。</p></noscript></body></html>
+  <div id="navBackdrop" aria-hidden="true"></div><div id="toast" role="status"></div><script src="../vendor/supabase.js?v=67bced484907"></script><script src="../app.min.js?v=3442982bc38e"></script><noscript><p class="reader-noscript">正文可以直接阅读；评论和分享工具需要启用 JavaScript。</p></noscript></body></html>

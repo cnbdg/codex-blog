@@ -9,6 +9,8 @@
   const typeLabels = { discussion: "交流", question: "提问", share: "分享", guide: "教程" };
   const sortLabels = { activity: "按最新互动排序", newest: "按发布时间排序", hot: "按近期热度排序", featured: "只显示精品帖子" };
   let threads = [];
+  let profileThreadsLoaded = false;
+  let profileBookmarks = { userId: null, request: 0, ids: null };
   let currentThread = null;
   let currentReplies = [];
   let threadState = { bookmarked: false, post_liked: false, liked_reply_ids: [] };
@@ -204,8 +206,14 @@
   }
 
   async function refreshBookmarks() {
-    const rows = await window.blogAuth?.listForumBookmarks?.() || [];
-    feed.bookmarkIds = new Set(rows.map(row => Number(row.post_id)));
+    const userId = window.blogAuth?.user?.id ?? null;
+    const request = profileBookmarks.request + 1;
+    profileBookmarks = { userId, request, ids: userId === profileBookmarks.userId ? profileBookmarks.ids : null };
+    const rows = await window.blogAuth?.listForumBookmarks?.();
+    if (profileBookmarks.request !== request || (window.blogAuth?.user?.id ?? null) !== userId) return;
+    feed.bookmarkIds = new Set((rows || []).map(row => Number(row.post_id)));
+    profileBookmarks.ids = userId && Array.isArray(rows) ? Array.from(feed.bookmarkIds) : null;
+    window.dispatchEvent(new Event("blog-profile-feed-change"));
   }
 
   async function loadThreads({ followDeepLink = true } = {}) {
@@ -226,6 +234,8 @@
       return;
     }
     threads = result.rows;
+    profileThreadsLoaded = true;
+    window.dispatchEvent(new Event("blog-profile-feed-change"));
     feed.upgraded = result.upgraded !== false;
     if (!feed.upgraded) setNotice("社区正在使用兼容模式。执行 forum-upgrade.sql 后可启用收藏、浏览量、精品、置顶与回复通知。");
     renderThreads();
@@ -746,4 +756,14 @@
 
   document.addEventListener("DOMContentLoaded", init, { once: true });
   window.openForumThreadById = openThreadById;
+  // The profile consumes the data the community already loaded, not a second query.
+  window.getForumProfileFeed = () => {
+    const userId = window.blogAuth?.user?.id;
+    const ownThreads = profileThreadsLoaded && userId ? threads.filter(row => row.author_id === userId) : null;
+    const byId = new Map(threads.map(row => [Number(row.id), row]));
+    const bookmarks = userId && profileBookmarks.userId === userId && profileBookmarks.ids
+      ? profileBookmarks.ids.map(id => byId.get(id) || { id })
+      : null;
+    return { ownThreads, bookmarks };
+  };
 })();

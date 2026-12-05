@@ -539,7 +539,12 @@
     if (!guest || !account) return;
     guest.hidden = signedIn;
     account.hidden = !signedIn;
-    if (!signedIn) { governanceRequest++; return; }
+    if (!signedIn) {
+      governanceRequest++;
+      account.querySelectorAll("[data-profile-feed]").forEach(feed => feed.replaceChildren());
+      selectProfileTab($("#profileTabOverview"));
+      return;
+    }
 
     const name = displayName();
     const avatarUrl = profile?.avatar_url || "";
@@ -555,7 +560,138 @@
     }
     applyAvatar($("#profilePageAvatar"), name, avatarUrl);
     fillProfileForm($("#profilePageForm"));
+    const writeArticle = $("#profileWriteArticle");
+    const createHint = $("#profileCreateHint");
+    if (writeArticle) writeArticle.hidden = !profile?.is_admin;
+    if (createHint) createHint.textContent = profile?.is_admin ? "管理文章与草稿，或去社区分享近况。" : "你可以发布社区动态；博客文章由管理员发布。";
+    renderProfileFeed();
     syncOwnGovernanceStatus();
+  }
+
+  const profileShortDate = new Intl.DateTimeFormat("zh-CN", {
+    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  const profileDay = date => Number.isFinite(date.getTime()) ? profileShortDate.format(date) : "";
+
+  function renderProfileFeed() {
+    const account = $("#profilePageUser");
+    const count = $("#profileArticleCount");
+    if (!user || !account || account.hidden || !count) return;
+    const articles = window.blogArticles?.profileFeed() || [];
+    count.textContent = articles.length;
+    const panel = account.querySelector('[role="tabpanel"]:not([hidden]) [data-profile-feed]');
+    if (!panel) return;
+    const links = window.blogContentLinks;
+    const kind = panel.dataset.profileFeed;
+    const { ownThreads, bookmarks } = window.getForumProfileFeed?.() || {};
+    const publication = post => ({
+      title: post.title, summary: post.desc, date: post.date, category: post.type || "文章", href: links.article(post)
+    });
+    const topic = post => ({
+      title: post.title || `收藏的帖子 #${post.id}`,
+      summary: post.content ? window.forumThreadExcerpt?.(post.content) : "",
+      date: post.created_at, category: "帖子", href: links.thread(post.id)
+    });
+    const newest = entries => entries.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+    const topics = (ownThreads || []).map(topic);
+    const allArticles = articles.map(publication);
+    const logs = (window.blogArticles?.localPosts() || []).map(publication);
+    const feeds = {
+      overview: { rows: newest([...allArticles, ...topics]).slice(0, 6), empty: "还没有可显示的内容。" },
+      activity: { rows: newest([...logs, ...topics]), empty: "暂时没有可显示的动态。" },
+      articles: { rows: allArticles, empty: "暂时没有可显示的文章。" },
+      threads: { rows: newest(topics), empty: ownThreads ? "社区近期列表中没有你的帖子。" : "暂时无法读取近期帖子，请稍后再看。" },
+      bookmarks: { rows: (bookmarks || []).map(topic), empty: bookmarks ? "你还没有收藏社区帖子。" : "暂时无法读取收藏，请稍后再看。" }
+    };
+    const { rows, empty } = feeds[kind];
+    if (!rows.length) {
+      const notice = document.createElement("p");
+      notice.className = "profile-feed-empty";
+      notice.textContent = empty;
+      panel.replaceChildren(notice);
+      return;
+    }
+
+    // Keep an active card focused through a refresh of the shared feed.
+    const focusHref = panel.contains(document.activeElement) ? document.activeElement.href : "";
+    const fragment = document.createDocumentFragment();
+    rows.forEach(row => {
+      const card = document.createElement("a");
+      card.className = "post-card profile-content-card";
+      card.href = row.href;
+      const meta = document.createElement("span");
+      const category = document.createElement("span");
+      const date = document.createElement("time");
+      const heading = document.createElement("h3");
+      const dateValue = new Date(row.date ?? NaN);
+      category.textContent = row.category;
+      date.textContent = profileDay(dateValue);
+      if (date.textContent) date.dateTime = dateValue.toISOString();
+      meta.className = "profile-content-meta";
+      meta.append(category, date);
+      heading.textContent = row.title;
+      card.append(meta, heading);
+      if (row.summary) {
+        const summary = document.createElement("p");
+        summary.textContent = row.summary;
+        card.append(summary);
+      }
+      fragment.append(card);
+    });
+    panel.replaceChildren(fragment);
+    if (focusHref) Array.from(panel.children).find(card => card.href === focusHref)?.focus({ preventScroll: true });
+  }
+
+  function syncProfileIndicator(tab = $(".profile-tab-list [aria-selected='true']")) {
+    const track = $(".profile-tab-list");
+    if (!track || !tab?.offsetWidth) return;
+    track.style.setProperty("--profile-tab-x", `${tab.offsetLeft + (tab.offsetWidth - 28) / 2}px`);
+  }
+
+  function selectProfileTab(tab, { focus = false } = {}) {
+    if (!tab) return;
+    const track = tab.parentElement;
+    track.querySelectorAll('[role="tab"]').forEach(button => {
+      const active = button === tab;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !active;
+    });
+    syncProfileIndicator(tab);
+    if (focus) {
+      tab.focus({ preventScroll: true });
+      const scroller = track.parentElement;
+      if (tab.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = tab.offsetLeft;
+      const right = tab.offsetLeft + tab.offsetWidth - scroller.clientWidth;
+      if (right > scroller.scrollLeft) scroller.scrollLeft = right;
+    }
+    renderProfileFeed();
+  }
+
+  function initProfileTabs() {
+    const track = $(".profile-tab-list");
+    if (!track) return;
+    track.addEventListener("click", event => selectProfileTab(event.target.closest('[role="tab"]'), { focus: true }));
+    track.addEventListener("keydown", event => {
+      const tabs = Array.from(track.querySelectorAll('[role="tab"]'));
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      const targets = { ArrowRight: tabs[(index + 1) % tabs.length], ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length], Home: tabs[0], End: tabs[tabs.length - 1] };
+      if (!targets[event.key]) return;
+      event.preventDefault();
+      selectProfileTab(targets[event.key], { focus: true });
+    });
+    $("#profilePageEdit").addEventListener("click", () => selectProfileTab($("#profileTabSettings"), { focus: true }));
+    $("#profileWriteActivity").addEventListener("click", () => {
+      if (window.blogUI) window.blogUI.navigate("forum", { animate: false, restoreScroll: false });
+      else window.showPage?.("forum", true);
+      $("#newThreadBtn")?.click();
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => syncProfileIndicator()).observe(track);
+    else window.addEventListener("resize", () => syncProfileIndicator());
+    const count = $("#postStat");
+    if (count) new MutationObserver(renderProfileFeed).observe(count, { childList: true });
+    window.addEventListener("blog-profile-feed-change", renderProfileFeed);
   }
 
   async function syncOwnGovernanceStatus() {
@@ -717,6 +853,7 @@
     $("#profileForm").addEventListener("submit", updateProfile);
     $("#accountPasswordForm").addEventListener("submit", updateAccountPassword);
     $("#profilePageForm")?.addEventListener("submit", updateProfile);
+    initProfileTabs();
     $("#profilePagePasswordForm")?.addEventListener("submit", updateAccountPassword);
     $("#resetPasswordBtn").addEventListener("click", resetPassword);
     $("#resendEmailBtn").addEventListener("click", resendVerification);
@@ -1502,7 +1639,7 @@
   async function listForumBookmarks() {
     if (!client || !user) return [];
     const { data, error } = await client.rpc("list_my_forum_bookmarks");
-    if (error) return [];
+    if (error) return null;
     return data || [];
   }
 
