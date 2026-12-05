@@ -140,7 +140,7 @@
           </div>
           <div class="field" data-signup hidden><input id="confirmation" name="confirmation" type="password" disabled required autocomplete="new-password" maxlength="72" placeholder="确认密码"><label for="confirmation">确认密码</label></div>
           <div class="field" data-signup hidden><input id="username" name="username" disabled required minlength="2" maxlength="20" autocomplete="nickname" placeholder="昵称"><label for="username">昵称</label></div>
-          <div class="captcha">
+          <div class="captcha" id="captchaField" hidden>
             <div id="challenge"></div>
             <p class="captcha-copy" id="captchaStatus" role="status">正在加载人机验证…</p>
             <button type="button" class="text-button retry" id="retry" hidden>重新加载验证</button>
@@ -157,6 +157,10 @@
   <script type="module">
     const $ = id => document.getElementById(id);
     const config = window.BLOG_CONFIG || {};
+    const captchaRequiredForAuth = config.captchaRequiredForAuth ?? (config.captchaRequiredForSignup !== false);
+    const captchaRequiredForSignup = config.captchaRequiredForSignup ?? captchaRequiredForAuth;
+    const captchaRequiredForLogin = config.captchaRequiredForLogin === true;
+    const captchaSiteKey = String(config.turnstileSiteKey || "").trim();
     const form = $("form"), email = $("email"), password = $("password"), card = $("card");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const compact = matchMedia("(max-width:840px)");
@@ -180,18 +184,22 @@
       }
     } catch { /* Show an inline retry instruction without leaking configuration. */ }
     let mode = "login", ready = false, busy = false, token = "", widget, script, challengeTimer;
+    let loginCaptchaDemanded = false, challengeGeneration = 0;
     let phase = "idle", graphic, errorAt = -Infinity, successAt = 0, redirectTimer, dead = false;
     let typingTimer, lightFrame = 0, px = 0, py = 0, lx = 0, ly = 0;
     const listeners = new AbortController();
     const on = (el, name, fn, options = {}) => el.addEventListener(name, fn, { ...options, signal: listeners.signal });
     const action = () => mode === "signup" ? "创建账户" : mode === "reset" ? "发送重置邮件" : "登录";
+    const needsCaptcha = () => mode === "login"
+      ? captchaRequiredForLogin || loginCaptchaDemanded
+      : mode === "signup" ? captchaRequiredForSignup : captchaRequiredForAuth;
     function setState(next) {
       phase = next;
       card.dataset.state = next;
       if (next === "error") errorAt = performance.now();
     }
     function refreshButton() {
-      $("submit").disabled = !ready || !client || busy || (config.captchaRequiredForAuth !== false && !token);
+      $("submit").disabled = !ready || !client || busy || (needsCaptcha() && (!captchaSiteKey || !token));
       $("loading").hidden = !busy;
       $("submitText").textContent = busy ? (phase === "success" ? "已登录" : "请稍候…") : action();
       form.setAttribute("aria-busy", String(busy));
@@ -209,7 +217,9 @@
       $("togglePassword").setAttribute("aria-pressed", String(show));
     }
     function selectMode(next, focus = false) {
+      if (busy || (focus && mode === next)) return;
       mode = next;
+      loginCaptchaDemanded = false;
       $("title").textContent = next === "login" ? "登录到 cnbdg" : next === "signup" ? "创建账户" : "找回密码";
       $("hint").textContent = next === "login" ? "登录后继续阅读、发帖或与好友聊天。" : next === "signup" ? "创建你的社区账号，加入讨论。" : "验证邮箱后，我们会发送一封密码重置邮件。";
       for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === next));
@@ -225,7 +235,7 @@
       $("switch").textContent = next === "login" ? "没有账户？创建一个" : "返回登录";
       message("");
       setState("idle");
-      refreshButton();
+      syncChallenge();
       if (focus) email.focus({ preventScroll: true });
     }
     function captchaStatus(text, failed = false) {
@@ -233,6 +243,7 @@
       $("retry").hidden = !failed;
     }
     function resetChallenge(text) {
+      if (!needsCaptcha()) return;
       token = "";
       if (widget !== undefined) {
         try { window.turnstile.reset(widget); captchaStatus(text); }
@@ -240,44 +251,61 @@
       }
       refreshButton();
     }
+    function clearChallenge() {
+      challengeGeneration++;
+      clearTimeout(challengeTimer);
+      script?.remove();
+      script = null;
+      token = "";
+      try { if (widget !== undefined) window.turnstile?.remove(widget); } catch { /* Already removed. */ }
+      widget = undefined;
+      $("challenge").replaceChildren();
+    }
+    function syncChallenge() {
+      clearChallenge();
+      const required = needsCaptcha();
+      $("captchaField").hidden = !required;
+      if (required && ready) loadChallenge();
+      refreshButton();
+    }
     function loadChallenge() {
-      if (config.captchaRequiredForAuth === false) {
-        $("challenge").parentElement.hidden = true;
-        refreshButton();
+      if (dead || !ready || !needsCaptcha()) return;
+      clearChallenge();
+      const generation = challengeGeneration;
+      const active = () => !dead && generation === challengeGeneration && needsCaptcha();
+      refreshButton();
+      if (!captchaSiteKey) {
+        captchaStatus("人机验证暂时不可用，请稍后重试。");
         return;
       }
-      if (!config.turnstileSiteKey) return captchaStatus("尚未配置人机验证，请联系站长。");
-      token = "";
-      refreshButton();
       captchaStatus("正在加载人机验证…");
       const failed = () => {
+        if (!active()) return;
+        clearTimeout(challengeTimer);
         token = "";
         captchaStatus("人机验证暂时不可用，请重试。", true);
         refreshButton();
       };
       const mount = () => {
-        if (dead) return;
+        if (!active()) return;
         clearTimeout(challengeTimer);
         try {
-          if (widget !== undefined) window.turnstile.remove(widget);
           widget = window.turnstile.render("#challenge", {
-            sitekey: config.turnstileSiteKey, size: "flexible", theme: "auto",
+            sitekey: captchaSiteKey, size: "flexible", theme: "auto",
             callback(value) {
-              if (dead) return;
+              if (!active()) return;
               token = String(value || "");
               captchaStatus(token ? "人机验证已通过。" : "请完成人机验证。");
               refreshButton();
             },
-            "expired-callback": () => resetChallenge("验证已过期，请重新完成。"),
-            "timeout-callback": () => resetChallenge("验证超时，请重试。"),
-            "error-callback": () => { if (!dead) failed(); }
+            "expired-callback": () => { if (active()) resetChallenge("验证已过期，请重新完成。"); },
+            "timeout-callback": () => { if (active()) resetChallenge("验证超时，请重试。"); },
+            "error-callback": failed
           });
           if (!token && $("retry").hidden) captchaStatus("请完成人机验证。");
         } catch { failed(); }
       };
       if (window.turnstile?.render) { mount(); return; }
-      script?.remove();
-      clearTimeout(challengeTimer);
       script = document.createElement("script");
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
@@ -286,9 +314,13 @@
       document.head.append(script);
       challengeTimer = setTimeout(failed, 12000);
     }
+    function isCaptchaVerificationError(error) {
+      const raw = error?.message || String(error || "");
+      return error?.code === "captcha_failed" || /captcha protection: request disallowed|no captcha_token found|captcha verification process failed|captcha.*(?:failed|invalid)|invalid captcha/i.test(raw);
+    }
     function friendly(error) {
       const text = error?.message || "";
-      if (/captcha|turnstile/i.test(text)) return "服务器未接受这次验证，请重新验证后再试。";
+      if (isCaptchaVerificationError(error)) return "服务器未接受这次验证，请重新验证后再试。";
       if (/invalid.*credentials|invalid_credentials/i.test(text + " " + error?.code)) return "邮箱或密码不正确。";
       if (/email.*confirm|email_not_confirmed/i.test(text + " " + error?.code)) return "请先打开邮箱里的确认链接，再回来登录。";
       if (/rate|too many|security purposes/i.test(text)) return "尝试太频繁，请稍后再试。";
@@ -311,7 +343,7 @@
     async function submit(event) {
       event.preventDefault();
       if (busy || !client || !ready || !form.reportValidity()) return;
-      if (config.captchaRequiredForAuth !== false && !token) {
+      if (needsCaptcha() && !token) {
         message("请先完成人机验证。");
         return;
       }
@@ -321,7 +353,8 @@
         message(secret !== $("confirmation").value ? "两次输入的密码不一致。" : "昵称需要 2–20 个字符。");
         return;
       }
-      const submitted = mode, options = { captchaToken: token || undefined };
+      const submitted = mode, submittedToken = needsCaptcha() ? token : "";
+      const options = submittedToken ? { captchaToken: submittedToken } : {};
       // Take a snapshot before clearing a one-use token; retries always get a new challenge.
       token = "";
       busy = true;
@@ -332,11 +365,18 @@
         const callback = new URL(config.siteUrl || home.href);
         callback.hash = "";
         const result = submitted === "login"
-          ? await client.auth.signInWithPassword({ email: addr, password: secret, options })
+          ? await client.auth.signInWithPassword({ email: addr, password: secret, ...(submittedToken ? { options } : {}) })
           : submitted === "signup"
             ? await client.auth.signUp({ email: addr, password: secret, options: { ...options, data: { username }, emailRedirectTo: callback.href } })
             : await client.auth.resetPasswordForEmail(addr, { ...options, redirectTo: callback.href });
         if (dead) return;
+        if (result.error && submitted === "login" && !submittedToken && isCaptchaVerificationError(result.error)) {
+          loginCaptchaDemanded = true;
+          setState("idle");
+          message("需要完成人机验证才能登录。请验证后再试。");
+          syncChallenge();
+          return;
+        }
         if (result.error) throw result.error;
         if (result.data?.session) { leave(); return; }
         if (submitted === "login") throw Error("Session missing");
@@ -349,7 +389,7 @@
       } finally {
         if (phase !== "success" && !dead) {
           busy = false;
-          resetChallenge("请重新完成人机验证。");
+          if (submittedToken) resetChallenge("请重新完成人机验证。");
           refreshButton();
         }
       }
@@ -375,8 +415,7 @@
         if (data?.session) { location.replace(home.href); return; }
       } catch { if (dead) return; }
       ready = true;
-      refreshButton();
-      loadChallenge();
+      syncChallenge();
     }
     void restore();
 
@@ -666,12 +705,11 @@
     function dispose() {
       dead = true;
       listeners.abort();
-      clearTimeout(challengeTimer);
       clearTimeout(redirectTimer);
       stopTypewriter();
       cancelAnimationFrame(lightFrame);
       graphic?.dispose();
-      try { if (widget !== undefined) window.turnstile?.remove(widget); } catch { /* Already removed. */ }
+      clearChallenge();
     }
     addEventListener("pagehide",dispose,{ once:true });
     addEventListener("pageshow",event => { if (event.persisted && dead) location.reload(); });

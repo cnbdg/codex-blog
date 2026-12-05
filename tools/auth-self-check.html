@@ -15,7 +15,9 @@
         supabaseUrl: "https://test-project.supabase.co",
         supabasePublishableKey: "test-publishable-key",
         turnstileSiteKey: "1x00000000000000000000AA",
-        captchaRequiredForAuth: true
+        captchaRequiredForAuth: true,
+        captchaRequiredForLogin: false,
+        captchaRequiredForSignup: true
       };
       window.__authCalls = [];
       window.__authNavigations = [];
@@ -81,6 +83,7 @@
             async getSession() { return { data: { session: readSession() }, error: null }; },
             async signInWithPassword(payload) {
               window.__authCalls.push({ method: "signInWithPassword", payload });
+              if (payload.password === "WrongPassword!") return { data: {}, error: new Error("Invalid login credentials") };
               if (!payload.options?.captchaToken) return { data: {}, error: new Error("no captcha_token found") };
               const session = saveAuthSession(payload.email, "登录测试用户");
               return { data: { session, user: session.user }, error: null };
@@ -186,22 +189,38 @@
             assert(typeof __authClientOptions.storage?.getItem === "function", "Supabase 没有使用持久存储适配器");
             document.querySelector("#authBtn").click();
             assert(document.querySelector("#authDialog").open, "未登录时顶部按钮没有打开登录框");
+            const field = document.querySelector("#authCaptchaField");
+            const submit = document.querySelector("#authSubmit");
+            assert(field.hidden && !submit.disabled, "首次登录不应要求验证码");
             document.querySelector('[data-auth-tab="signup"]').click();
             assert(!document.querySelector("#usernameField").hidden && document.querySelector("#authSubmit").textContent === "注册", "注册标签无法切换");
+            assert(!field.hidden && submit.disabled, "注册验证前不应允许提交");
             document.querySelector('[data-auth-tab="login"]').click();
-            await until(() => document.querySelector("#captchaStateBadge").textContent === "验证通过", "登录人机验证没有就绪");
+            assert(field.hidden && !submit.disabled, "切回登录后注册验证码未清理");
             const form = document.querySelector("#authForm");
             form.elements.email.value = "login@example.com";
+            form.elements.password.value = "WrongPassword!";
+            form.requestSubmit();
+            await until(() => document.querySelector("#authError").textContent.includes("密码不正确"), "密码错误没有正常提示");
+            assert(field.hidden, "密码错误不应触发验证");
             form.elements.password.value = "Password123!";
             form.requestSubmit();
+            await until(() => !field.hidden && document.querySelector("#captchaStateBadge").textContent === "验证通过", "服务器拒绝无令牌登录后未挂载验证码");
+            assert(document.querySelector("#authError").textContent.includes("才能登录"), "没有说明服务端要求验证");
+            let loginCalls = __authCalls.filter(call => call.method === "signInWithPassword");
+            assert(loginCalls.length === 2 && loginCalls.every(call => !("options" in call.payload)), "首次登录必须不带令牌，且不可自动重试");
+            form.requestSubmit();
             await until(() => blogAuth.user?.email === "login@example.com", "登录没有成功更新用户状态");
-            const loginCall = __authCalls.find(call => call.method === "signInWithPassword");
-            assert(loginCall?.payload?.options?.captchaToken, "登录请求没有携带 CAPTCHA 令牌");
+            loginCalls = __authCalls.filter(call => call.method === "signInWithPassword");
+            assert(loginCalls.length === 3 && loginCalls.at(-1)?.payload?.options?.captchaToken, "手动重试没有携带 CAPTCHA 令牌");
             assert(localStorage.getItem("__codex_auth_session"), "登录会话没有写入 localStorage");
             localStorage.setItem("__codex_auth_evidence", JSON.stringify({
               loginDialog: true,
               signupTab: true,
               loginCaptcha: true,
+              loginDirectFirst: true,
+              wrongPasswordWithoutCaptcha: true,
+              loginCaptchaFallback: true,
               storageAdapter: true
             }));
             localStorage.setItem("__codex_auth_stage", "restore");
@@ -216,7 +235,7 @@
           document.querySelector("#authBtn").click();
           assert(__authNavigations.at(-1) === "profile" && !document.querySelector("#authDialog").open, "已登录时顶部按钮没有进入个人页");
           document.querySelector("#logoutBtn").click();
-          await until(() => !blogAuth.user, "退出登录没有清除当前用户");
+          await until(() => !blogAuth.user && !document.querySelector("#logoutBtn").disabled, "退出登录没有完成或未清除当前用户");
           assert(!localStorage.getItem("__codex_auth_session"), "退出登录没有清除持久会话");
           document.querySelector("#authBtn").click();
           document.querySelector('[data-auth-tab="signup"]').click();

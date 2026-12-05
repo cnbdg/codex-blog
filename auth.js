@@ -66,6 +66,11 @@
   let pendingEmail = authStorage.getItem("yu-pending-email") || "";
   const captchaSiteKey = String(config.turnstileSiteKey || "").trim();
   const captchaRequiredForAuth = config.captchaRequiredForAuth ?? (config.captchaRequiredForSignup !== false);
+  const captchaRequiredForSignup = config.captchaRequiredForSignup ?? captchaRequiredForAuth;
+  const captchaRequiredForLogin = config.captchaRequiredForLogin === true;
+  let loginCaptchaDemanded = false;
+  let authCaptchaPurpose = "";
+  let authRequestInFlight = false;
   let captchaToken = "";
   let captchaWidgetId = null;
   let captchaApiPromise = null;
@@ -146,13 +151,31 @@
 
   function isCaptchaVerificationError(error) {
     const raw = error?.message || String(error || "");
-    return /captcha protection: request disallowed|no captcha_token found|captcha verification process failed|captcha.*(?:failed|invalid)|invalid captcha/i.test(raw);
+    return error?.code === "captcha_failed" || /captcha protection: request disallowed|no captcha_token found|captcha verification process failed|captcha.*(?:failed|invalid)|invalid captcha/i.test(raw);
   }
 
-  function freshAuthCaptchaToken(action = "继续") {
-    if (!captchaRequiredForAuth) return undefined;
+  function authNeedsCaptcha(purpose) {
+    if (purpose === "login") return captchaRequiredForLogin || loginCaptchaDemanded;
+    return purpose === "signup" ? captchaRequiredForSignup : captchaRequiredForAuth;
+  }
+
+  function setAuthCaptchaPurpose(purpose) {
+    const field = $("#authCaptchaField");
+    if (!field) return;
+    if (authCaptchaPurpose !== purpose) {
+      authCaptchaPurpose = purpose;
+      clearCaptchaWidget();
+      field.hidden = !purpose;
+      if (purpose) void prepareAuthCaptcha();
+    } else field.hidden = !purpose;
+    syncCaptchaSubmitState();
+  }
+
+  function freshAuthCaptchaToken(purpose, action) {
+    if (!authNeedsCaptcha(purpose)) return undefined;
+    setAuthCaptchaPurpose(purpose);
     if (!captchaSiteKey) {
-      setMessage($("#authError"), "人机验证尚未配置，请联系站长完成 Turnstile 设置");
+      setMessage($("#authError"), "人机验证暂时不可用，请稍后重试。");
       return null;
     }
     if (!captchaToken) {
@@ -226,9 +249,15 @@
   function syncCaptchaSubmitState() {
     const button = $("#authSubmit");
     if (!button || button.getAttribute("aria-busy") === "true") return;
-    const blocked = captchaRequiredForAuth && (!captchaSiteKey || !captchaToken);
+    const blocked = authRequestInFlight || (authNeedsCaptcha(mode) && authCaptchaPurpose === mode && (!captchaSiteKey || !captchaToken));
     button.disabled = blocked;
     button.setAttribute("aria-disabled", String(blocked));
+  }
+
+  function lockAuthRequest(locked) {
+    authRequestInFlight = locked;
+    document.querySelectorAll("[data-auth-tab]").forEach(button => { button.disabled = locked; });
+    syncCaptchaSubmitState();
   }
 
   function ensureTurnstileApi() {
@@ -269,6 +298,7 @@
   }
 
   function clearCaptchaWidget() {
+    captchaRenderRequest++;
     captchaToken = "";
     captchaSolvedAt = 0;
     if (captchaWidgetId !== null && window.turnstile?.remove) {
@@ -290,7 +320,7 @@
   }
 
   async function prepareAuthCaptcha({ force = false } = {}) {
-    if (!captchaRequiredForAuth) return;
+    if (!authCaptchaPurpose) return;
     const field = $("#authCaptchaField");
     const retry = $("#captchaRetryBtn");
     field.hidden = false;
@@ -299,7 +329,7 @@
     captchaSolvedAt = 0;
     syncCaptchaSubmitState();
     if (!captchaSiteKey) {
-      setCaptchaStatus("站长尚未填写 Turnstile Site Key，登录与注册已安全暂停。", "missing");
+      setCaptchaStatus("人机验证暂时不可用，请稍后重试。", "missing");
       return;
     }
     if (force) clearCaptchaWidget();
@@ -308,10 +338,11 @@
       return;
     }
     const request = ++captchaRenderRequest;
+    const active = () => request === captchaRenderRequest && Boolean(authCaptchaPurpose);
     setCaptchaStatus("正在载入安全验证…", "loading");
     try {
       const turnstile = await ensureTurnstileApi();
-      if (request !== captchaRenderRequest) return;
+      if (!active()) return;
       const container = $("#turnstileWidget");
       container.replaceChildren();
       setCaptchaStatus("请完成下方人机验证。", "waiting");
@@ -324,6 +355,7 @@
         retry: "auto",
         "retry-interval": 8000,
         callback: token => {
+          if (!active()) return;
           captchaToken = String(token || "");
           captchaSolvedAt = captchaToken ? Date.now() : 0;
           if (!captchaToken) {
@@ -335,13 +367,14 @@
           retry.hidden = true;
           syncCaptchaSubmitState();
         },
-        "expired-callback": () => resetAuthCaptcha("验证已过期，请重新完成验证。"),
-        "timeout-callback": () => resetAuthCaptcha("验证等待超时，请重新完成验证。"),
+        "expired-callback": () => { if (active()) resetAuthCaptcha("验证已过期，请重新完成验证。"); },
+        "timeout-callback": () => { if (active()) resetAuthCaptcha("验证等待超时，请重新完成验证。"); },
         "error-callback": code => {
+          if (!active()) return true;
           captchaToken = "";
           captchaSolvedAt = 0;
           const domainError = String(code || "").startsWith("1102");
-          setCaptchaStatus(domainError ? "当前访问域名尚未被 Turnstile 授权，请联系管理员。" : "安全验证加载失败，请检查网络后重新加载。", "error");
+          setCaptchaStatus(domainError ? "当前访问域名尚未被 Turnstile 授权，请联系管理员。" : "人机验证暂时不可用，请检查网络后重试。", "error");
           console.warn("Turnstile client error", code || "unknown");
           retry.hidden = false;
           syncCaptchaSubmitState();
@@ -350,8 +383,8 @@
       });
     } catch (error) {
       console.warn("Turnstile unavailable", error);
-      if (request !== captchaRenderRequest) return;
-      setCaptchaStatus("无法连接安全验证服务，请检查网络后重新加载。", "error");
+      if (!active()) return;
+      setCaptchaStatus("人机验证暂时不可用，请检查网络后重试。", "error");
       retry.hidden = false;
       syncCaptchaSubmitState();
     }
@@ -451,6 +484,7 @@
 
   function setMode(nextMode) {
     mode = nextMode;
+    loginCaptchaDemanded = false;
     const signup = mode === "signup";
     document.querySelectorAll("[data-auth-tab]").forEach(button => {
       button.classList.toggle("active", button.dataset.authTab === mode);
@@ -461,7 +495,6 @@
     $("#confirmPasswordField").hidden = !signup;
     $("#confirmPasswordField input").required = signup;
     $("#passwordStrength").hidden = !signup;
-    $("#authCaptchaField").hidden = !captchaRequiredForAuth;
     $("#authTitle").textContent = signup ? "创建账户" : "登录";
     $("#authModeLead").textContent = signup ? "加入统一社区" : "欢迎回来";
     $("#authModeDescription").textContent = signup ? "设置昵称并完成安全验证，即可发帖、关注和私聊。" : "登录后继续参与社区讨论和好友私聊。";
@@ -469,11 +502,7 @@
     $("#authForm input[name=password]").autocomplete = signup ? "new-password" : "current-password";
     $("#resetPasswordBtn").hidden = signup;
     if (!signup) $("#resendEmailBtn").hidden = !pendingEmail;
-    if (captchaRequiredForAuth) prepareAuthCaptcha();
-    else {
-      captchaRenderRequest++;
-      clearCaptchaWidget();
-    }
+    setAuthCaptchaPurpose(authNeedsCaptcha(mode) ? mode : "");
     updatePasswordStrength();
     setMessage($("#authError"));
     syncCaptchaSubmitState();
@@ -935,7 +964,7 @@
       window.blogUI.navigate("profile", { focus: true });
       return;
     }
-    if (!user && !recovering) setMode(nextMode);
+    if (!user && !recovering && !authRequestInFlight) setMode(nextMode);
     updateAuthUI();
     const dialog = $("#authDialog");
     if (window.blogUI?.openDialog) window.blogUI.openDialog(dialog);
@@ -1040,7 +1069,7 @@
     });
     $(".auth-tabs").addEventListener("click", event => {
       const tab = event.target.closest("[data-auth-tab]");
-      if (tab) setMode(tab.dataset.authTab);
+      if (tab && !authRequestInFlight && tab.dataset.authTab !== mode) setMode(tab.dataset.authTab);
     });
     $("#authForm").addEventListener("submit", handleAuth);
     $("#newPasswordForm").addEventListener("submit", updatePassword);
@@ -1065,6 +1094,11 @@
         if (window.closeDialog) window.closeDialog($("#authDialog")); else $("#authDialog").close();
       }
     });
+    $("#authDialog").addEventListener("close", () => {
+      if ($("#authDialog").open) return;
+      loginCaptchaDemanded = false;
+      setAuthCaptchaPurpose("");
+    });
   }
 
   function togglePassword(button) {
@@ -1077,7 +1111,7 @@
 
   async function handleAuth(event) {
     event.preventDefault();
-    if (!client) return;
+    if (!client || authRequestInFlight) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const email = String(data.get("email")).trim().toLowerCase();
@@ -1096,14 +1130,31 @@
     if (mode === "signup" && password !== confirmation) {
       return setMessage($("#authError"), "两次输入的密码不一致");
     }
-    const submittedCaptchaToken = freshAuthCaptchaToken(mode === "signup" ? "注册" : "登录");
+    const submittedMode = mode;
+    const submittedCaptchaToken = freshAuthCaptchaToken(submittedMode, submittedMode === "signup" ? "注册" : "登录");
     if (submittedCaptchaToken === null) return;
+    if (!authNeedsCaptcha(submittedMode)) setAuthCaptchaPurpose("");
 
     const button = $("#authSubmit");
-    const submittedMode = mode;
     let captchaResetMessage = "验证已刷新，请重新完成验证。";
     let captchaResetState = "waiting";
     setBusy(button, true, "请稍候…", mode === "signup" ? "注册" : "登录");
+    lockAuthRequest(true);
+    const handleCaptchaRejection = (error) => {
+      if (!isCaptchaVerificationError(error)) return false;
+      if (submittedMode === "login" && !submittedCaptchaToken) {
+        if ($("#authDialog").open) {
+          loginCaptchaDemanded = true;
+          setAuthCaptchaPurpose("login");
+          setMessage($("#authError"), "需要完成人机验证才能登录。请验证后再试。");
+        }
+      } else {
+        captchaResetMessage = "服务端未接受此次验证，组件已刷新，请重新验证。";
+        captchaResetState = "error";
+        setMessage($("#authError"), "服务器没有接受这次验证，请重新完成人机验证后再试。");
+      }
+      return true;
+    };
     try {
       const result = submittedMode === "signup"
         ? await withTimeout(client.auth.signUp({
@@ -1116,16 +1167,11 @@
           }))
         : await withTimeout(client.auth.signInWithPassword({
             email, password,
-            options: { captchaToken: submittedCaptchaToken }
+            ...(submittedCaptchaToken ? { options: { captchaToken: submittedCaptchaToken } } : {})
           }));
 
       if (result.error) {
-        if (isCaptchaVerificationError(result.error)) {
-          captchaResetMessage = "服务端未接受此次验证，组件已刷新，请重新验证。";
-          captchaResetState = "error";
-          console.warn("Supabase CAPTCHA validation failed", result.error.message || result.error);
-          return setMessage($("#authError"), "浏览器验证已通过，但服务器校验失败。请重新验证；如果再次出现，请管理员检查 Supabase 中的 Turnstile Secret Key 是否与当前 Site Key 配套");
-        }
+        if (handleCaptchaRejection(result.error)) return;
         if (/email not confirmed/i.test(result.error.message || "")) {
           pendingEmail = email;
           authStorage.setItem("yu-pending-email", email);
@@ -1149,20 +1195,22 @@
       setMessage($("#authError"), friendlyError(error));
     } finally {
       setBusy(button, false, "", mode === "signup" ? "注册" : "登录");
-      if (captchaRequiredForAuth) resetAuthCaptcha(captchaResetMessage, captchaResetState);
-      syncCaptchaSubmitState();
+      if (submittedCaptchaToken && authCaptchaPurpose === submittedMode && $("#authDialog").open) resetAuthCaptcha(captchaResetMessage, captchaResetState);
+      lockAuthRequest(false);
     }
   }
 
   async function resendVerification() {
+    if (!client || authRequestInFlight) return;
     const email = $("#authForm input[name=email]").value.trim().toLowerCase() || pendingEmail;
     if (!email) return setMessage($("#authError"), "请先填写注册邮箱");
-    const submittedCaptchaToken = freshAuthCaptchaToken("重新发送验证邮件");
+    const submittedCaptchaToken = freshAuthCaptchaToken("resend", "重新发送验证邮件");
     if (submittedCaptchaToken === null) return;
     const button = $("#resendEmailBtn");
     let captchaResetMessage = "验证已刷新，请重新完成验证。";
     let captchaResetState = "waiting";
     setBusy(button, true, "正在发送…", "重新发送验证邮件");
+    lockAuthRequest(true);
     try {
       const { error } = await withTimeout(client.auth.resend({
         type: "signup",
@@ -1180,11 +1228,13 @@
       setMessage($("#authError"), friendlyError(error));
     } finally {
       setBusy(button, false, "", "重新发送验证邮件");
-      if (captchaRequiredForAuth) resetAuthCaptcha(captchaResetMessage, captchaResetState);
+      if (submittedCaptchaToken && authCaptchaPurpose === "resend") resetAuthCaptcha(captchaResetMessage, captchaResetState);
+      lockAuthRequest(false);
     }
   }
 
   async function resetPassword() {
+    if (!client || authRequestInFlight) return;
     const emailInput = $("#authForm input[name=email]");
     const email = emailInput.value.trim().toLowerCase();
     setMessage($("#authError"));
@@ -1192,12 +1242,13 @@
       emailInput.reportValidity();
       return setMessage($("#authError"), "请先填写正确的邮箱地址");
     }
-    const submittedCaptchaToken = freshAuthCaptchaToken("发送重置邮件");
+    const submittedCaptchaToken = freshAuthCaptchaToken("reset", "发送重置邮件");
     if (submittedCaptchaToken === null) return;
     let captchaResetMessage = "验证已刷新，请重新完成验证。";
     let captchaResetState = "waiting";
     $("#resetPasswordBtn").disabled = true;
     $("#resetPasswordBtn").textContent = "正在发送…";
+    lockAuthRequest(true);
     try {
       const { error } = await withTimeout(client.auth.resetPasswordForEmail(email, {
         redirectTo: authRedirectUrl(),
@@ -1215,7 +1266,8 @@
     } finally {
       $("#resetPasswordBtn").disabled = false;
       $("#resetPasswordBtn").textContent = "忘记密码？";
-      if (captchaRequiredForAuth) resetAuthCaptcha(captchaResetMessage, captchaResetState);
+      if (submittedCaptchaToken && authCaptchaPurpose === "reset") resetAuthCaptcha(captchaResetMessage, captchaResetState);
+      lockAuthRequest(false);
     }
   }
 
