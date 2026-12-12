@@ -1427,13 +1427,22 @@ body :is(.status-dot,.online-dot,.hello span)::after { animation: none !importan
     line-height: 1.25 !important;
     letter-spacing: normal !important;
   }
-  body :is(.page,.reader-document) h1 { font-size: 32px !important; }
+  body :is(.page,.reader-document) h1 { font-size: 32px !important; text-wrap: balance; }
   :is(.article-text,.lead,.post-item p,.thread-card p,.hero-copy p:not(.hello),.message-list,.reader-document) {
     font-size: 16px !important;
   }
 }
 @media (max-width:1023px) {
-  body :is(button,.glass-tile-open,.reader-mobile-actions a,.feed-guide-actions a,.message-image-picker) {
+  #forum .forum-hero-copy .forum-hero-icon { display: none; }
+  #forum .forum-hero-copy p { text-wrap: balance; }
+  #forum :is(.forum-thread-search,.forum-type-filter), #forumThreadSearch, #forumTypeFilter {
+    min-height: 44px !important;
+  }
+  #home .glass-tile-open { min-height: 48px !important; min-width: 48px !important; }
+  .reader-breadcrumb a, .reader-brand { display: inline-flex; align-items: center; min-height: 44px; }
+  #home .post-item h2 a, #forum .thread-card h2 a { display: block; min-height: 44px; }
+  #home .post-item h2, #forum .thread-card h2 { -webkit-line-clamp: unset; }
+  body :is(button,.reader-mobile-actions a,.feed-guide-actions a,.message-image-picker) {
     min-height: 44px !important;
     min-width: 44px !important;
   }
