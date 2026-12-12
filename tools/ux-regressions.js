@@ -15,6 +15,16 @@ window.runUxRegressions = async function (w, mode) {
   const frame = () => new Promise(resolve => w.requestAnimationFrame(resolve));
   await until(() => Boolean(w.blogUI && w.blogMotion), "modules ready");
 
+  if (w.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const probe = d.createElement("div");
+    probe.className = "ca-reveal";
+    probe.setAttribute("aria-hidden", "true");
+    d.body.append(probe);
+    assert([...d.querySelectorAll(".ca-reveal")].every(el => w.getComputedStyle(el).opacity === "1"),
+      "reduced motion keeps all ca-reveal elements opaque");
+    probe.remove();
+  }
+
   const dialog = $("#searchDialog");
   w.blogUI.openDialog(dialog);
   await wait(60);
