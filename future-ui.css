@@ -129,3 +129,20 @@ body.dark .primary-btn.primary-btn, body.dark #newThreadBtn.primary-btn {
     min-height: 44px;
   }
 }
+
+@media (min-width: 768px) and (width < 1024px) {
+  #postFeedSurface { --feed-columns: minmax(0,1fr); }
+}
+@media (min-width: 1024px) {
+  body:not([data-reader-kind]) #app { padding-top: 92px; }
+  #app > .page { scroll-margin-top: 92px; }
+  #postFeedSurface { --feed-columns: repeat(2,minmax(280px,1fr)); }
+  #desktopContext .desktop-context-card.desktop-context-about::before {
+    inset: 0;
+    border-radius: inherit;
+    mask-size: 24px 24px;
+  }
+}
+@media (min-width: 1400px) {
+  #postFeedSurface { --feed-columns: repeat(3,minmax(280px,1fr)); }
+}
