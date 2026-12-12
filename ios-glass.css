@@ -524,7 +524,7 @@ body #home .social-hero::before, body #home .social-hero::after { display: none;
 #home .glass-hero-tiles > span:nth-child(3) { right: 12%; bottom: 0; rotate: -4deg; }
 .glass-hero-tiles small { color: var(--glass-quiet); font-size: 10px; }
 .glass-hero-tiles strong { font-size: 13px; }
-#postFeedSurface { --feed-columns: minmax(0,1fr); }
+#postFeedSurface { --feed-columns: repeat(auto-fill,minmax(min(100%,var(--feed-card-min,300px)),1fr)); }
 body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list {
   display: grid; grid-template-columns: var(--feed-columns); grid-auto-rows: 1fr;
   gap: 16px; padding: 0; align-items: stretch;
@@ -532,10 +532,10 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).glass-tile {
-  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 15px;
   height: 100%;
   color: var(--glass-ink); border: 1px solid var(--glass-border); border-radius: var(--radius-card) !important;
-  background: var(--glass-bg) !important;
+  background: linear-gradient(135deg,var(--tile-tint),transparent 85%), var(--glass-bg) !important;
   box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
   -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
 }
@@ -558,13 +558,15 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
 #home .feed-empty { text-align: center; }
 #home .feed-empty button { margin-top: 12px; }
 #home .post-item.is-deep-linked { outline: 2px solid var(--blue); outline-offset: -2px; }
-@media (min-width:1024px) {
-  #postFeedSurface { --feed-columns: repeat(2,minmax(0,1fr)); }
+@media (min-width:768px) and (max-width:1279px) {
+  #postFeedSurface { --feed-card-min: max(300px,calc((100% - 16px)/2)); }
 }
-@media (min-width:1360px) {
-  #postFeedSurface { --feed-columns: repeat(3,minmax(0,1fr)); }
+@media (min-width:1280px) and (max-width:1439px) {
+  /* At 1280px, the three columns must fit alongside the 300px desktop rail. */
+  #postFeedSurface { --feed-card-min: min(300px,calc((100% - 32px)/3)); }
 }
-@media (max-width:1023px) {
+@media (max-width:767px) {
+  #postFeedSurface { --feed-columns: minmax(0,1fr); }
   body:is(.has-wallpaper,:not(.has-wallpaper)) #home .post-list > .feed-guide { display: none; }
 }
 @media (max-width: 560px) {
@@ -574,10 +576,7 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
 
 @media (min-width: 1024px) {
   body:not([data-reader-kind]) { --x-rail: 0px; }
-  /* Hash navigation aligns the section, skipping any padding on its parent. */
-  body:not([data-reader-kind]) { --page-start: 96px; }
-  body:not([data-reader-kind]) #app { padding-top: 0; }
-  body:not([data-reader-kind]) #app > .page { padding-top: var(--page-start); }
+  body:not([data-reader-kind]) #app { padding-top: 76px; }
   body:not([data-reader-kind]) .topbar {
     position: fixed; inset: 0 0 auto; width: auto; height: auto; min-height: 0;
     background: transparent !important; border: 0; box-shadow: none; backdrop-filter: none;
@@ -621,9 +620,9 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
   body .topbar .actions button .ui-icon { width: 16px; height: 16px; }
   body .topbar .actions #searchBtn { width: 54px; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight); }
   body .topbar .actions :is(#notificationBtn,#authBtn) { display: flex; position: relative; margin: 0; background: var(--glass-bg); }
-  body .topbar .actions #authBtn.logged-in::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; background: #34d399; border: 1px solid var(--glass-solid); border-radius: 50%; }
+  body .topbar .actions #authBtn::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; background: #34d399; border: 1px solid var(--glass-solid); border-radius: 50%; }
   body .topbar .actions :is(#friendsBtn,#menuBtn) { display: none; }
-  body .desktop-context { top: var(--page-start); max-height: calc(100dvh - var(--page-start) - 16px); }
+  body .desktop-context { top: 84px; max-height: calc(100dvh - 100px); }
   body .desktop-context-search, body .desktop-context-card {
     border-color: var(--glass-border) !important;
     box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
@@ -639,10 +638,8 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
   body:not([data-reader-kind]) { --x-page-pad: clamp(72px,6vw,100px); }
   body .topbar #mainNav > a:not([data-page="home"],[data-page="forum"],[data-page="messages"],[data-page="notifications"],.nav-reader-link) { display: none; }
   body:not([data-reader-kind]) .glass-desktop-dock {
-    position: fixed; z-index: 19; inset: var(--page-start) auto auto 12px; width: 48px;
-    max-height: calc(100dvh - var(--page-start) - 16px);
-    overflow-y: auto; grid-auto-rows: max-content; scrollbar-width: none;
-    display: grid; gap: 4px; justify-items: center; padding: 8px 0; border-radius: var(--radius-chip);
+    position: fixed; z-index: 19; inset: 94px auto auto 12px; width: 48px;
+    display: grid; gap: 3px; justify-items: center; padding: 7px 0; border-radius: var(--radius-chip);
   }
   .glass-desktop-dock a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--glass-quiet); }
   .glass-desktop-dock a .ui-icon { width: 18px; height: 18px; }
@@ -671,16 +668,16 @@ body #forum .forum-hero::before, body #forum .forum-hero::after { display: none;
 #forum .forum-hero h1 { color: var(--glass-ink); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
 #forum .forum-hero p { color: var(--glass-quiet); }
 body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-list {
-  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 0;
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; padding: 0;
   border: 0; background: transparent !important; box-shadow: none; overflow: visible !important;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:is(.has-wallpaper,:not(.has-wallpaper)) #forum .thread-card.glass-tile {
   border: 1px solid var(--glass-border); border-radius: var(--radius-card) !important;
-  background: var(--glass-bg) !important;
+  background: linear-gradient(135deg,var(--tile-tint),transparent 82%), var(--glass-bg) !important;
   box-shadow: var(--glass-highlight),var(--glass-shadow-sm);
   /* The first track follows the rendered .forum-avatar at every breakpoint. */
-  grid-template-columns: max-content minmax(0,1fr); gap: var(--avatar-name-gap); min-width: 0; padding: 16px; color: var(--glass-ink);
+  grid-template-columns: max-content minmax(0,1fr); gap: var(--avatar-name-gap); min-width: 0; padding: 15px; color: var(--glass-ink);
   -webkit-backdrop-filter: var(--glass-effect); backdrop-filter: var(--glass-effect);
 }
 #forum .thread-card.glass-tile :is(.thread-card-kicker,.thread-meta,.thread-author) { flex-wrap: wrap; gap: 5px 8px; }
@@ -1104,7 +1101,7 @@ body #profile > :is(.profile-page-user,.profile-page-guest) {
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background:
     radial-gradient(ellipse at 86% 0%, #fff4, transparent 53%),
-    linear-gradient(120deg, #27313e, #506276);
+    linear-gradient(120deg, #2a6df5, #7b4dff);
 }
 #profile .profile-page-cover::before {
   content: "";
@@ -1123,7 +1120,7 @@ body #profile .profile-page-guest-head {
   gap: 5px;
   padding: 22px var(--profile-inset);
   color: white;
-  text-shadow: none;
+  text-shadow: 0 1px 5px #172e9e;
 }
 #profile .profile-page-guest-head small { font-size: 12px; font-weight: 700; }
 #profile .profile-page-guest-head h1 { font-size: clamp(25px, 3vw, 34px); }
@@ -1349,93 +1346,4 @@ body #profile :is(.profile-page-panel,.profile-page-side-card) {
     font-size: 16px;
     scroll-margin-block-end: calc(var(--mobile-dock,62px) + 32px + env(safe-area-inset-bottom));
   }
-}
-
-/* Neutral surfaces. Keep the user's own wallpaper and optional star mode. */
-body:not(.starmode) {
-  --canvas: #e9ebee;
-  --glass-solid: #fff;
-  --glass-ink: #202327;
-  --glass-quiet: #505861;
-  --link-ink: #2458bc;
-}
-body.dark:not(.starmode) {
-  --canvas: #16181b;
-  --glass-solid: #282b30;
-  --glass-ink: #f5f6f7;
-  --glass-quiet: #c1c6cd;
-  --link-ink: #a4c4ff;
-}
-body:not(.starmode):is(.dark,:not(.dark)) {
-  --bg: var(--canvas);
-  --text: var(--glass-ink);
-  --muted: var(--glass-quiet);
-  --surface: var(--glass-solid);
-  --glass-bg: color-mix(in srgb,var(--glass-solid) 96%,transparent);
-  --glass-bg-strong: var(--glass-solid);
-  --glass-highlight: 0 0 transparent;
-  --glass-border: transparent;
-  --glass-shadow-sm: 0 2px 8px #10162008;
-  --glass-shadow: 0 8px 24px #1016200c;
-  --aurora-panel: var(--glass-bg);
-  --aurora-reading: var(--glass-bg);
-  --aurora-edge: transparent;
-  --aurora-shadow: var(--glass-shadow);
-  --reader-panel: var(--glass-bg);
-  --reader-accent: var(--link-ink);
-  --aurora-link: var(--link-ink);
-  --aurora-accent: #2458bc;
-  background: var(--canvas) !important;
-  color: var(--glass-ink);
-}
-body:not(.starmode):is([data-wallpaper-mode=auto],:not(.has-wallpaper))::before,
-body:not(.starmode):is([data-wallpaper-mode=auto],:not(.has-wallpaper))::after,
-#app > :is(#home,#forum)::before { display: none; }
-body #app .primary-btn, body #app .primary-btn:hover {
-  background: #2458bc !important;
-  color: white;
-  box-shadow: none !important;
-}
-body #app #home :is(.glass-tile-icon,.post-top .type,.glass-hero-tiles i) {
-  color: var(--glass-quiet);
-  background: color-mix(in srgb,currentColor 9%,transparent);
-}
-body #home .friendship-card::before, body .desktop-context-card::before,
-body #app .inner-title::before { display: none; }
-body #home .feed-head { border-radius: var(--radius-card) !important; padding: 8px 16px; }
-#home .hero-copy p, #home .friendship-card p { text-wrap: pretty; }
-body #home .glass-hero-tiles > span { background: var(--glass-bg-strong); }
-body .topbar .actions #authBtn .ui-icon { display: block; flex-shrink: 0; }
-#home #postFeedSurface { margin-top: 16px; }
-#home .glass-tile p, #forum .thread-card.glass-tile p,
-body .article-text, body .article-text :is(p,li), #app .page p { line-height: 1.75; }
-body :is(.status-dot,.online-dot,.hero-node,.hello span,.egg-firefly),
-body :is(.status-dot,.online-dot,.hello span)::after { animation: none !important; }
-
-/* One scale across legacy components. Preserve math's relative script sizes. */
-@layer typeScale {
-  body { font-size: 16px !important; }
-  body :where(*:not(.katex,.katex *,svg,svg *,[contenteditable=true] *)) { font-size: inherit !important; }
-  :is(button,input,select,textarea,label,.topbar,.desktop-context,.reader-aside,.reader-topbar,
-      .friendship-points,.thread-author,.reader-breadcrumb,.profile-page-tabs) { font-size: 14px !important; }
-  :is(small,time,kbd,.post-top,.post-bottom,.thread-meta,.thread-card-kicker,.article-meta,
-      .hello,.glass-hero-tiles,.reader-eyebrow,.reader-page-progress,.pagination,.glass-chat-privacy) {
-    font-size: 12px !important;
-  }
-  :is(h1,h2,h3,h4,h5,h6,.feed-head > span) {
-    font-size: 20px !important;
-    line-height: 1.25 !important;
-    letter-spacing: normal !important;
-  }
-  body :is(.page,.reader-document) h1 { font-size: 32px !important; }
-  :is(.article-text,.lead,.post-item p,.thread-card p,.hero-copy p:not(.hello),.message-list,.reader-document) {
-    font-size: 16px !important;
-  }
-}
-@media (max-width:1023px) {
-  body :is(button,.glass-tile-open,.reader-mobile-actions a,.feed-guide-actions a,.message-image-picker) {
-    min-height: 44px !important;
-    min-width: 44px !important;
-  }
-  body :is(input:not([type=checkbox],[type=radio],[type=range]),select) { min-height: 44px; }
 }
