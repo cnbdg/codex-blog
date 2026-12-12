@@ -102,6 +102,16 @@
     }
     @media(max-width:355px){.surface{padding-inline:7px}.card{padding-inline:9px}.captcha{overflow-x:auto}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+    .orbit-light span,.breathe{animation:none}
+    .card{padding:20px clamp(8px,calc(50vw - 164px),20px);border-color:transparent;box-shadow:0 16px 48px #0002}
+    .primary:enabled{background:#2458bc;box-shadow:none}
+    .primary::before{display:none}
+    body,.card input,.card button,.hero p,.slogan-static,#sloganMotion{font-size:16px}
+    .card :is(label,.text-button,.hint,.terms),.home small{font-size:14px}
+    .coordinate,.caption{font-size:12px}
+    .hero h2,.hero h2 span,.card h1{font-size:32px;letter-spacing:normal;line-height:1.25}
+    .card p{line-height:1.75}
+    .home,.card button{min-height:44px}
   </style>
   <script src="./config.js" defer></script>
   <script src="./vendor/supabase.js" defer></script>
