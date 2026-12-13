@@ -70,102 +70,30 @@ body #app :is(.hello,.forum-hero-copy small,.inner-title small) {
 }
 #home .hero-visual.glass-hero-tiles::before,
 #home .hero-visual.glass-hero-tiles::after { display: none; }
-#home .hero-visual.glass-hero-tiles {
-  display: block;
-  flex: 0 0 clamp(320px, 46%, 354px);
-  height: 186px;
-}
-#home .glass-hero-tiles > span:nth-child(1) {
-  --tile-tint: var(--tint-violet);
-  --float-time: 17s;
-  --float-delay: 0s;
-}
-#home .glass-hero-tiles > span:nth-child(2) {
-  --tile-tint: var(--tint-blue);
-  --float-time: 21s;
-  --float-delay: -6s;
-}
-#home .glass-hero-tiles > span:nth-child(3) {
-  --tile-tint: var(--tint-amber);
-  --float-time: 25s;
-  --float-delay: -12s;
-}
 #home .hero-visual.glass-hero-tiles > span.glass-tile {
-  width: 190px;
-  height: 86px;
-  grid-template-columns: auto 1fr;
-  align-content: center;
-  align-items: center;
-  gap: 3px 10px;
-  padding: 12px 18px;
-  background: linear-gradient(var(--tile-tint),var(--tile-tint)),var(--glass-bg-strong) !important;
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35),var(--glass-shadow-sm);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  position: static;
+  rotate: none;
+  transform: none;
   animation: none;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-block: 8px;
+  padding: 10px 14px;
+  background: var(--glass-bg-strong) !important;
+  border: 1px solid var(--ca-line);
+  border-radius: 12px;
+  box-shadow: var(--glass-highlight);
 }
-body.dark #home .hero-visual.glass-hero-tiles > span.glass-tile {
-  --glass-bg-strong: rgb(16 30 50 / .8);
-  border-color: rgba(255,255,255,.14);
-  outline: 1px solid var(--tile-tint);
-}
-#home .glass-hero-tiles small { color: var(--glass-quiet); font-size: 10px; }
-#home .glass-hero-tiles strong { font-size: 13px; }
 #home .glass-hero-tiles .glass-tile i {
-  grid-row: span 2;
-  color: var(--glass-ink);
+  color: var(--ca-signal);
+  background: var(--ca-grid);
+  border: 1px solid var(--ca-line);
 }
-@keyframes hero-tile-float {
-  0%,100% { transform: translateY(-5px) rotate(-.8deg); }
-  50% { transform: translateY(5px) rotate(.8deg); }
-}
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  html.motion-enabled #home .hero-visual.glass-hero-tiles > span.glass-tile {
-    animation: hero-tile-float var(--float-time) ease-in-out var(--float-delay) infinite;
-  }
-}
-@media (max-width: 1023px) {
-  #home .social-hero { flex-wrap: wrap; }
-  #home .hero-visual.glass-hero-tiles {
-    flex: 0 0 auto;
-    width: min(100%,290px);
-    height: 166px;
-    margin: 18px auto 0;
-  }
-  #home .hero-visual.glass-hero-tiles > span.glass-tile {
-    width: min(150px,58%);
-    height: 72px;
-    padding: 8px;
-    column-gap: 6px;
-  }
-}
-
-/* Composite the tint over the translucent base, retaining its alpha. */
 body #app :is(#home .post-item,#forum .thread-card).glass-tile {
-  &:nth-child(5n+1) { --tile-tint: var(--tint-violet); }
-  &:nth-child(5n+2) { --tile-tint: var(--tint-rose); }
-  &:nth-child(5n+3) { --tile-tint: var(--tint-amber); }
-  &:nth-child(5n+4) { --tile-tint: var(--tint-blue); }
-  &:nth-child(5n) { --tile-tint: var(--tint-mint); }
-  --pigment: rgb(from var(--tile-tint) r g b / 1);
-  --strength: 16%;
-  background: linear-gradient(var(--tile-tint),var(--tile-tint)),var(--glass-bg) !important;
-  @supports (color: rgb(from red r g b)) {
-    background: color-mix(in srgb,var(--pigment) var(--strength),var(--glass-bg)) !important;
-  }
+  background: linear-gradient(135deg,var(--ca-grid),transparent 56%),var(--glass-bg) !important;
   border-color: var(--ca-line);
-  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
-  &:hover { --strength: 22%; }
-  & :is(.glass-tile-icon,.forum-avatar:not(.has-image)) {
-    background: rgb(from var(--tile-tint) r g b / .28) !important;
-    color: var(--glass-ink);
-  }
-  & :is(h2,h2 a,p) { color: var(--glass-ink); }
-}
-body.has-wallpaper #app :is(#home .post-item,#forum .thread-card).glass-tile {
-  --glass-bg: color-mix(in srgb,var(--glass-solid) 82%,transparent);
 }
 body .primary-btn.primary-btn, body #newThreadBtn.primary-btn {
   background: linear-gradient(115deg,#134cb4,#006d95) !important;
