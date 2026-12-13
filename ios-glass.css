@@ -561,7 +561,7 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
 @media (min-width:768px) and (max-width:1279px) {
   #postFeedSurface { --feed-card-min: max(300px,calc((100% - 16px)/2)); }
 }
-@media (min-width:1280px) and (max-width:1439px) {
+@media (min-width:1280px) and (max-width:1479px) {
   /* At 1280px, the three columns must fit alongside the 300px desktop rail. */
   #postFeedSurface { --feed-card-min: min(300px,calc((100% - 32px)/3)); }
 }
