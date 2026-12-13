@@ -54,7 +54,7 @@ const jsSources = [
   "desktop-shell.js",
   "reader.js"
 ];
-const cssSources = ["style.css", "design-system.css", "motion-system.css", "reader.css", "admin-editor.css", "ios-glass.css", "future-ui.css"];
+const cssSources = ["style.css", "design-system.css", "motion-system.css", "reader.css", "admin-editor.css", "ios-glass.css"];
 const localJs = jsSources.map(name => join(root, name));
 const localCss = cssSources.map(name => join(root, name));
 

@@ -4,48 +4,34 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const precise = matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
 
-  const enabled = () => !reduced.matches && document.documentElement.classList.contains("motion-enabled");
-
   function initEntrances() {
-    if (!window.IntersectionObserver) return;
-    const seen = new WeakSet();
-    const pending = new Map();
-    function reveal(node) {
-      clearTimeout(pending.get(node));
-      pending.delete(node);
-      observer.unobserve(node);
-      node.classList.remove("ca-reveal");
-      seen.add(node);
-    }
+    if (reduced.matches || !window.IntersectionObserver) return;
+    const active = new Set();
+    const easing = getComputedStyle(document.documentElement).getPropertyValue("--motion-ease-out").trim() || "ease-out";
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting || entry.boundingClientRect.bottom <= 0) reveal(entry.target);
-      }
-    }, { rootMargin: "60px" });
-    function scan() {
-      if (!enabled()) return;
-      document.querySelectorAll(".page.active :is(.post-item,.thread-card,.side-card,.apply-card,.about-box)").forEach(node => {
-        if (seen.has(node) || pending.has(node) || !node.getClientRects().length) return;
-        if (node.getBoundingClientRect().top < innerHeight) return seen.add(node);
-        observer.observe(node);
-        node.classList.add("ca-reveal");
-        // Fail open even when the browser never delivers an intersection.
-        pending.set(node, setTimeout(() => reveal(node), 3000));
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) return;
+        observer.unobserve(target);
+        if (reduced.matches || !target.animate || target.contains(document.activeElement)) return;
+        // Move bounded informational sections, never a page or a live feed.
+        const animation = target.animate([
+          { opacity: .76, transform: "translate3d(0, 7px, 0)" },
+          { opacity: 1, transform: "translate3d(0, 0, 0)" }
+        ], { duration: 200, easing });
+        active.add(animation);
+        const done = () => active.delete(animation);
+        animation.finished.then(done, done);
       });
-    }
-    function reset() {
-      pending.forEach((_, node) => reveal(node));
-      requestAnimationFrame(scan);
-    }
-    const updates = new MutationObserver(scan);
-    document.querySelectorAll("#postList,#threadList").forEach(list => updates.observe(list, { childList: true }));
-    window.addEventListener("blog-page-change", reset);
-    reduced.addEventListener("change", reset);
-    document.addEventListener("focusin", event => {
-      const node = event.target.closest(".ca-reveal");
-      if (node) reveal(node);
+    }, { threshold: .12 });
+    document.querySelectorAll([
+      "#home .feed-head > span", "#forum .forum-toolbar > div",
+      "#about .about-box > div:last-child", "#friends .apply-card"
+    ].join(",")).forEach(node => observer.observe(node));
+    reduced.addEventListener("change", () => {
+      if (!reduced.matches) return;
+      observer.disconnect();
+      active.forEach(animation => animation.cancel());
     });
-    reset();
   }
 
   function initCounters() {
@@ -75,7 +61,7 @@
       for (const [target, state] of active) {
         const { visual, start } = state;
         const elapsed = Math.min(1, Math.max(0, (now - start) / 300));
-        if (!enabled() || !target.isConnected || elapsed >= 1) {
+        if (!target.isConnected || elapsed >= 1) {
           finish(target);
           continue;
         }
@@ -98,7 +84,7 @@
 
     function start(target) {
       const value = readValue(target);
-      if (!enabled() || !visible.has(target) || !Number.isSafeInteger(value) || value <= 0) return;
+      if (reduced.matches || !visible.has(target) || !Number.isSafeInteger(value) || value <= 0) return;
 
       pending.get(target)?.disconnect();
       pending.delete(target);
@@ -159,7 +145,7 @@
       target = null;
     }
     document.addEventListener("pointermove", event => {
-      if (!precise.matches || !enabled() || event.pointerType !== "mouse") return;
+      if (!precise.matches || reduced.matches || event.pointerType !== "mouse") return;
       const card = event.target.closest?.(selector);
       if (card !== target) {
         clear();
@@ -189,6 +175,92 @@
       if (target?.contains(event.target) && (!event.relatedTarget?.nodeType || !target.contains(event.relatedTarget))) clear();
     }, { passive: true });
     window.addEventListener?.("blur", clear);
+    reduced.addEventListener("change", clear);
+    precise.addEventListener("change", clear);
+  }
+
+  function initHeroParallax() {
+    const art = document.querySelector("#home .glass-hero-tiles");
+    if (!art) return;
+    const hero = art.closest(".social-hero");
+    let frame = 0, point = null, lastTime = 0, returnedAt = 0;
+    let x = 0, y = 0, toX = 0, toY = 0;
+    const clamp = value => Math.max(-1, Math.min(1, value));
+
+    function clear() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      point = null;
+      x = y = toX = toY = lastTime = returnedAt = 0;
+      art.style.removeProperty("transform");
+    }
+    function tick(time) {
+      frame = 0;
+      if (point) {
+        const bounds = hero.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return clear();
+        toX = clamp((point.x - bounds.left) / bounds.width * 2 - 1);
+        toY = clamp((point.y - bounds.top) / bounds.height * 2 - 1);
+        point = null;
+      }
+      const lerp = 1 - Math.pow(.92, Math.min((time - lastTime) || 16.667, 32) / 16.667);
+      lastTime = time;
+      x += (toX - x) * lerp;
+      y += (toY - y) * lerp;
+      if (returnedAt && (time - returnedAt >= 600 || Math.hypot(x,y) < .008)) return clear();
+      const length = Math.max(1, Math.hypot(x,y));
+      art.style.transform = `perspective(1100px) translate3d(${x * 6 / length}px,${y * 6 / length}px,0) rotateX(${-y * 4}deg) rotateY(${x * 4}deg) scale(.9)`;
+      if (returnedAt || Math.hypot(toX-x,toY-y) > .008) frame = requestAnimationFrame(tick);
+      else lastTime = 0;
+    }
+    hero.addEventListener("pointermove", event => {
+      if (reduced.matches || !precise.matches || event.pointerType !== "mouse") return;
+      point = { x: event.clientX, y: event.clientY };
+      returnedAt = 0;
+      if (!frame) frame = requestAnimationFrame(tick);
+    }, { passive: true });
+    hero.addEventListener("pointerleave", () => {
+      if (!frame && !x && !y) return;
+      point = null;
+      toX = toY = 0;
+      returnedAt = performance.now();
+      if (!frame) frame = requestAnimationFrame(tick);
+    }, { passive: true });
+    window.addEventListener("blur", clear);
+    reduced.addEventListener("change", clear);
+    precise.addEventListener("change", clear);
+  }
+
+  function initHeroGlow() {
+    const art = document.querySelector("#home .hero-visual");
+    if (!art) return;
+    let halo, point, frame = 0;
+    function clear() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (halo) halo.hidden = true;
+    }
+    art.addEventListener("pointermove", event => {
+      if (reduced.matches || !precise.matches || event.pointerType !== "mouse") return;
+      point = { x: event.clientX, y: event.clientY };
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const bounds = art.getBoundingClientRect();
+        const x = (point.x - bounds.left) * art.offsetWidth / bounds.width;
+        const y = (point.y - bounds.top) * art.offsetHeight / bounds.height;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (!halo) {
+          halo = document.createElement("span");
+          halo.setAttribute("aria-hidden", "true");
+          halo.setAttribute("data-hud-pointer-glow", "");
+          art.append(halo);
+        }
+        halo.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        halo.hidden = false;
+      });
+    }, { passive: true });
+    art.addEventListener("pointerleave", clear, { passive: true });
     reduced.addEventListener("change", clear);
     precise.addEventListener("change", clear);
   }
@@ -646,6 +718,8 @@
     initEntrances();
     initCounters();
     initGlassLights();
+    initHeroParallax();
+    initHeroGlow();
     initScrollProgress();
     initEasterEggs();
     initCollectorEggs();

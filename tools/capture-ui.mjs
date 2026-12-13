@@ -6,32 +6,7 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const mock = process.env.UI_CAPTURE_MOCK === "1";
-const output = resolve(root, mock ? "docs/plan-b" : ".ui-check");
-
-function installFixtures() {
-  const samples = [
-    ["蓝调时刻的江岸", "日落后等上十分钟，桥上的灯刚好映进水里。", "摄影", "你最喜欢哪一段江边步道？", "北岸"],
-    ["给书桌留一点空白", "重新整理了桌面的线缆，也给常读的书留出了位置。", "生活", "分享一下你的桌面布局吧", "阿澈"],
-    ["用 CSS 画一张星图", "从坐标转换到不同亮度的星点，记录一次周末实验。", "技术", "大家用什么工具观星？", "木星"],
-    ["清晨六点的城市", "沿着旧铁路骑到菜市场，遇到了第一笼刚出锅的包子。", "骑行", "周末骑行路线征集", "南风"]
-  ];
-  const posts = samples.map(([title, description, type], i) => ({
-    id: 9100 + i, title, description, type, tags: [type, "随笔"], read_time: i + 2,
-    published_at: new Date(Date.now() - (i+1)*3600000).toISOString(),
-    thumbnail: "/__wallpaper.svg?scene=" + i
-  }));
-  const threads = posts.map(({id, description, published_at, tags, thumbnail}, i) => ({
-    id, title: samples[i][3], content: description, tags, thumbnail, topic_type: "discussion",
-    created_at: published_at, updated_at: published_at, likes: 12-i, view_count: 72+i,
-    author_id: "mock-" + i, profiles: { username: samples[i][4], avatar_url: location.origin + thumbnail }
-  }));
-  document.addEventListener("DOMContentLoaded", () => {
-    window.blogAuth.listForumThreads = async () => ({ rows: threads });
-  }, { once: true });
-  window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 600));
-  return posts;
-}
+const output = resolve(root, ".ui-check");
 const chromePath = process.env.SELF_CHECK_CHROME || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const mime = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -83,12 +58,11 @@ function startServer() {
         if (wallpaper !== "1") preferences["cnbdg-wallpaper-choice"] = "custom";
         if (wallpaper === "mock") preferences["cnbdg-wallpaper-custom"] = "/__wallpaper.svg";
         const offlineReads = wallpaper !== "1" ? `
-          const posts = ${mock ? `(${installFixtures})()` : "[]"};
           const originalFetch=window.fetch.bind(window);
           window.fetch=(input,init)=>{
             const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
             const method=init?.method??input?.method??"GET";
-            if(method==="GET" && url.origin!==location.origin && url.pathname.startsWith("/rest/v1/")) return Promise.resolve(Response.json(url.pathname === "/rest/v1/posts" ? posts : []));
+            if(method==="GET" && url.origin!==location.origin && url.pathname.startsWith("/rest/v1/")) return Promise.resolve(Response.json([]));
             return originalFetch(input,init);
           };` : "";
         body = body.replace("</head>", `<script>(()=>{for(const [k,v] of Object.entries(${JSON.stringify(preferences)}))localStorage.setItem(k,v);${offlineReads}})()</script></head>`);
@@ -219,7 +193,7 @@ async function main() {
   if (!/^[a-z0-9-]*$/.test(process.env.UI_CAPTURE_LABEL || "")) throw new Error("截图标签只能使用小写字母、数字和短横线");
   await mkdir(output, { recursive: true });
   const allPages = ["home", "forum", "messages", "notifications", "profile"];
-  const pages = process.argv[3] ? [process.argv[3]] : mock ? ["home", "forum"] : allPages;
+  const pages = process.argv[3] ? [process.argv[3]] : allPages;
   if (pages.some(page => !allPages.includes(page))) throw new Error("截图页必须是 home、forum、messages、notifications 或 profile");
   const viewports = [
     { name: "desktop", width: 1440, height: 1000 },
