@@ -1056,6 +1056,11 @@ body #forum .forum-hero .forum-hero-copy p { color: var(--aurora-muted); }
     linear-gradient(#000 0 0) bottom right / 14px 14px no-repeat;
 }
 
+#desktopContext :is(.desktop-context-about, .desktop-context-trends)::before {
+  inset: 6px;
+  mask-size: 8px 8px;
+}
+
 :is(.social-hero .hello, .forum-hero-copy small, .friendship-card small, .inner-title small,
     .stats b, .post-meta, .post-bottom time, .post-item .type, .thread-meta, .thread-type, .thread-flag,
     .tag-cloud, .account-uid, .profile-page-meta > :first-child, .user-profile-uid, .user-search-identity small) {
