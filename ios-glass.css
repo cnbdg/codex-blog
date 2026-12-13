@@ -575,6 +575,7 @@ body:is(.has-wallpaper,:not(.has-wallpaper)) #home :is(.post-item,.feed-guide).g
 }
 
 @media (min-width: 1024px) {
+  :is(#home, #forum, #messages, #notifications, #about, #profile) { scroll-margin-top: 96px; }
   body:not([data-reader-kind]) { --x-rail: 0px; }
   body:not([data-reader-kind]) #app { padding-top: 76px; }
   body:not([data-reader-kind]) .topbar {
