@@ -95,7 +95,8 @@
             const logo = d.querySelector(".topbar .logo").getBoundingClientRect();
             const actions = d.querySelector(".topbar .actions").getBoundingClientRect();
             const bounds = nav.getBoundingClientRect();
-            assert(visible.length === 5 && visible.at(-1) === readerLink && logo.right <= bounds.left
+            // 导航新增网盘入口后桌面胶囊为 6 项，最后一项是网盘
+            assert(visible.length === 6 && visible.at(-1) === panLink && logo.right <= bounds.left
               && bounds.right <= actions.left && nav.scrollWidth <= nav.clientWidth + 1, "桌面阅读入口未显示或挤压了顶部导航");
           }
           baseChecks.readerNav = true;
