@@ -82,6 +82,13 @@
             && !readerLink.hasAttribute("data-page") && !readerLink.hasAttribute("aria-current") && readerLink.tabIndex === 0, "阅读入口不在私信之后，或参与站内路由");
           assert(readerLink.querySelector("use")?.getAttribute("href") === "#icon-book" && d.querySelector("symbol#icon-book path"), "阅读入口缺少书本图标");
           assert(!d.querySelector('.glass-desktop-dock a[href^="https://read.cnbdg.co"], #mobileDock a[href^="https://read.cnbdg.co"]'), "阅读入口不应占用底栏");
+          const panLink = d.querySelector("#mainNav > .nav-pan-link");
+          assert(panLink?.href === "https://pan.cnbdg.co/" && panLink.target === "_blank"
+            && panLink.relList.contains("noopener") && panLink.relList.contains("noreferrer"), "网盘入口不是安全的外链");
+          assert(panLink.previousElementSibling === readerLink && panLink.getAttribute("aria-label") === "网盘"
+            && !panLink.hasAttribute("data-page") && !panLink.hasAttribute("aria-current") && panLink.tabIndex === 0, "网盘入口不在阅读之后，或参与站内路由");
+          assert(panLink.querySelector("use")?.getAttribute("href") === "#icon-cloud" && d.querySelector("symbol#icon-cloud path"), "网盘入口缺少云朵图标");
+          assert(!d.querySelector('.glass-desktop-dock a[href^="https://pan.cnbdg.co"], #mobileDock a[href^="https://pan.cnbdg.co"]'), "网盘入口不应占用底栏");
           if (mode === "desktop") {
             const nav = readerLink.parentElement;
             const visible = [...nav.querySelectorAll(":scope > a")].filter(link => link.getBoundingClientRect().width);
